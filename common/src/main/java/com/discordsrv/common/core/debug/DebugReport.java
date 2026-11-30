@@ -23,8 +23,10 @@ import com.discordsrv.common.abstraction.plugin.Plugin;
 import com.discordsrv.common.config.configurate.manager.MessagesConfigSingleManager;
 import com.discordsrv.common.config.configurate.manager.abstraction.ConfigurateConfigManager;
 import com.discordsrv.common.config.connection.ConnectionConfig;
+import com.discordsrv.common.config.connection.MessagingConfig;
 import com.discordsrv.common.config.connection.StorageConfig;
 import com.discordsrv.common.config.messages.MessagesConfig;
+import com.discordsrv.common.core.messaging.MessagingBackend;
 import com.discordsrv.common.core.paste.Paste;
 import com.discordsrv.common.core.paste.PasteService;
 import com.discordsrv.common.core.debug.file.DebugFile;
@@ -327,6 +329,11 @@ public class DebugReport {
         values.put("storage.remote.pool-options.maximum-lifetime", poolConfig.maximumLifetime);
         values.put("storage.remote.pool-options.maximum-pool-size", poolConfig.maximumPoolSize);
         values.put("storage.remote.pool-options.minimum-pool-size", poolConfig.minimumPoolSize);
+
+        values.put("messaging.enabled", config.messaging.enabled);
+        values.put("messaging.backend", config.messaging.backend);
+        values.put("messaging.server-id", config.messaging.serverId);
+        if (config.messaging.backend == MessagingBackend.REDIS) values.put("messaging.redis.channel", config.messaging.redis.channel);
 
         values.put("update.notification-enabled", config.update.notificationEnabled);
         values.put("update.notification-in-game", config.update.notificationInGame);

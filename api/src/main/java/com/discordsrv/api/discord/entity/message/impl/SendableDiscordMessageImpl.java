@@ -268,7 +268,7 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
 
         @Override
         public boolean isEmpty() {
-            return (content == null || content.isEmpty()) && embeds.isEmpty() && attachments.isEmpty() && components.isEmpty();
+            return (content == null || content.isEmpty()) && embeds.stream().noneMatch(DiscordMessageEmbed::isEmpty) && attachments.isEmpty() && components.isEmpty();
         }
 
         @Override

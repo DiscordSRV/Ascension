@@ -25,6 +25,8 @@ import com.discordsrv.api.eventbus.Subscribe;
 import com.discordsrv.api.events.discord.interaction.command.CommandRegisterEvent;
 import com.discordsrv.api.events.lifecycle.DiscordSRVReadyEvent;
 import com.discordsrv.common.DiscordSRV;
+import com.discordsrv.common.core.messaging.Messenger;
+import com.discordsrv.common.core.messaging.MessageSubscription;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.requests.restaction.CommandListUpdateAction;
@@ -43,6 +45,8 @@ public class DiscordCommandRegistry {
 
     private final Map<Long, Map<CommandType, Registry>> registries = new ConcurrentHashMap<>();
     private final DiscordSRV discordSRV;
+    private MessageSubscription commandOwnerSubscription;
+    private Messenger commandOwnerMessenger;
 
     public DiscordCommandRegistry(DiscordSRV discordSRV) {
         this.discordSRV = discordSRV;
@@ -55,8 +59,21 @@ public class DiscordCommandRegistry {
     }
 
     public void reloadCommands() {
+        ensureCommandOwnerSubscription();
         registerCommandsFromEvent();
         registerCommandsToDiscord();
+    }
+
+    private void ensureCommandOwnerSubscription() {
+        Messenger messenger = discordSRV.messenger();
+        if (commandOwnerMessenger == messenger) return;
+        if (commandOwnerSubscription != null) {
+            commandOwnerSubscription.close();
+        }
+        commandOwnerMessenger = messenger;
+        commandOwnerSubscription = messenger == null ? null : messenger.subscribeCommandOwnerChanges(
+                ignored -> discordSRV.scheduler().run(this::reloadCommands)
+        );
     }
 
     private void registerCommandsFromEvent() {
@@ -114,6 +131,12 @@ public class DiscordCommandRegistry {
     }
 
     private void registerCommandsToDiscord() {
+        Messenger messenger = discordSRV.messenger();
+        if (messenger != null) {
+            setLocalCommandsActive();
+            if (!messenger.isCommandOwner()) return;
+        }
+
         JDA jda = discordSRV.jda();
         if (jda == null) {
             return;
@@ -172,6 +195,18 @@ public class DiscordCommandRegistry {
                                 }
                             }
                         });
+            }
+        }
+    }
+
+    private void setLocalCommandsActive() {
+        for (Map<CommandType, Registry> registriesByType : registries.values()) {
+            for (Map.Entry<CommandType, Registry> entry : registriesByType.entrySet()) {
+                List<DiscordCommand> commands = entry.getValue().getInTimeOrder();
+                Set<DiscordCommand> activeCommands = new LinkedHashSet<>(
+                        commands.subList(0, Math.min(commands.size(), entry.getKey().getMaximumCount()))
+                );
+                entry.getValue().putActiveCommands(activeCommands);
             }
         }
     }

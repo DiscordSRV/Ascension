@@ -18,6 +18,7 @@
 
 package com.discordsrv.common.command.combined.commands;
 
+import com.discordsrv.api.discord.entity.interaction.command.CommandOption;
 import com.discordsrv.api.discord.entity.interaction.command.DiscordCommand;
 import com.discordsrv.api.discord.entity.interaction.command.SubCommandGroup;
 import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
@@ -103,27 +104,32 @@ public class DebugCommand {
         if (DISCORD == null) {
             DebugCommand command = getInstance(discordSRV);
 
-            DISCORD = SubCommandGroup.builder(
-                            LABEL,
-                    ""
-            )
+            DiscordCommand.ChatInputBuilder start = DiscordCommand.chatInput(IDENTIFIER_START, START_LABEL, "")
+                    .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugStartCommandDescription.discord().content()));
+            CommandOption startServerOption = command.start.discordServerOption();
+            if (startServerOption != null) start.addOption(startServerOption);
+
+            DiscordCommand.ChatInputBuilder stop = DiscordCommand.chatInput(IDENTIFIER_STOP, STOP_LABEL, "")
+                    .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugStopCommandDescription.discord().content()));
+            CommandOption stopServerOption = command.stop.discordServerOption();
+            if (stopServerOption != null) stop.addOption(stopServerOption);
+
+            DiscordCommand.ChatInputBuilder upload = DiscordCommand.chatInput(IDENTIFIER_UPLOAD, UPLOAD_LABEL, "")
+                    .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugUploadCommandDescription.discord().content()));
+            CommandOption uploadServerOption = command.upload.discordServerOption();
+            if (uploadServerOption != null) upload.addOption(uploadServerOption);
+
+            DiscordCommand.ChatInputBuilder zip = DiscordCommand.chatInput(IDENTIFIER_ZIP, ZIP_LABEL, "")
+                    .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugZipCommandDescription.discord().content()));
+            CommandOption zipServerOption = command.zip.discordServerOption();
+            if (zipServerOption != null) zip.addOption(zipServerOption);
+
+            DISCORD = SubCommandGroup.builder(LABEL, "")
                     .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugCommandDescription.discord().content()))
-                    .addCommand(DiscordCommand.chatInput(IDENTIFIER_START, START_LABEL, "")
-                                        .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugStartCommandDescription.discord().content()))
-                                        .setEventHandler(command.start)
-                                        .build())
-                    .addCommand(DiscordCommand.chatInput(IDENTIFIER_STOP, STOP_LABEL, "")
-                                        .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugStopCommandDescription.discord().content()))
-                                        .setEventHandler(command.stop)
-                                        .build())
-                    .addCommand(DiscordCommand.chatInput(IDENTIFIER_UPLOAD, UPLOAD_LABEL, "")
-                                        .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugUploadCommandDescription.discord().content()))
-                                        .setEventHandler(command.upload)
-                                        .build())
-                    .addCommand(DiscordCommand.chatInput(IDENTIFIER_ZIP, ZIP_LABEL, "")
-                                        .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.debugZipCommandDescription.discord().content()))
-                                        .setEventHandler(command.zip)
-                                        .build())
+                    .addCommand(start.setEventHandler(command.start).build())
+                    .addCommand(stop.setEventHandler(command.stop).build())
+                    .addCommand(upload.setEventHandler(command.upload).build())
+                    .addCommand(zip.setEventHandler(command.zip).build())
                     .build();
         }
 
@@ -299,6 +305,10 @@ public class DebugCommand {
             this.parent = parent;
         }
 
+        private CommandOption discordServerOption() {
+            return super.serverOption();
+        }
+
         @Override
         public void execute(CommandExecution execution) {
             parent.execute(START_LABEL, execution);
@@ -312,6 +322,10 @@ public class DebugCommand {
         public StopCommand(DebugCommand parent) {
             super(parent.discordSRV);
             this.parent = parent;
+        }
+
+        private CommandOption discordServerOption() {
+            return super.serverOption();
         }
 
         @Override
@@ -329,6 +343,10 @@ public class DebugCommand {
             this.parent = parent;
         }
 
+        private CommandOption discordServerOption() {
+            return super.serverOption();
+        }
+
         @Override
         public void execute(CommandExecution execution) {
             parent.execute(UPLOAD_LABEL, execution);
@@ -342,6 +360,10 @@ public class DebugCommand {
         public ZipCommand(DebugCommand parent) {
             super(parent.discordSRV);
             this.parent = parent;
+        }
+
+        private CommandOption discordServerOption() {
+            return super.serverOption();
         }
 
         @Override
