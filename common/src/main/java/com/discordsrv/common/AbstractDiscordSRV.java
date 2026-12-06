@@ -174,7 +174,7 @@ public abstract class AbstractDiscordSRV<
     private ChannelConfigHelper channelConfig;
     private DestinationLookupHelper destinationLookupHelper;
     private TemporaryLocalData temporaryLocalData;
-    protected TranslationLoader translationLoader;
+    private TranslationLoader translationLoader;
 
     private Storage storage;
     private LinkProvider linkProvider;
@@ -219,7 +219,7 @@ public abstract class AbstractDiscordSRV<
         this.destinationLookupHelper = new DestinationLookupHelper(this);
         this.temporaryLocalData = new TemporaryLocalData(this);
         this.updateChecker = new UpdateChecker(this);
-        if (this.translationLoader == null) this.translationLoader = new TranslationLoader(this);
+        this.translationLoader = new TranslationLoader(this);
         readManifest();
 
         ///////////////////////////////////////////////////////////////
