@@ -207,7 +207,22 @@ public class ModdedRequiredLinkingModule extends ServerRequireLinkingModule<Modd
     }
     *///?}
 
-    public void onCommandExecute(com.mojang.brigadier.ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
+    //? if minecraft: >=26.4 {
+    public void onCommandExecute(CommandSourceStack executionContext, String command, CallbackInfo ci) {
+        if (!enabled) return;
+
+        ServerPlayer playerEntity = executionContext.getPlayer();
+        if (playerEntity == null || !isFrozen(playerEntity)) {
+            return;
+        }
+
+        IPlayer srvPlayer = discordSRV.playerProvider().player(playerEntity);
+        INSTANCE.checkCommand(srvPlayer, command, () -> INSTANCE.getBlockReason(playerEntity.getGameProfile(), false));
+
+        ci.cancel();
+    }
+    //? } else {
+    /*public void onCommandExecute(com.mojang.brigadier.ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
         if (!enabled) return;
 
         ServerPlayer playerEntity = parseResults.getContext().getSource().getPlayer();
@@ -220,6 +235,7 @@ public class ModdedRequiredLinkingModule extends ServerRequireLinkingModule<Modd
 
         ci.cancel();
     }
+    *///? }
 
     //
     // Freeze

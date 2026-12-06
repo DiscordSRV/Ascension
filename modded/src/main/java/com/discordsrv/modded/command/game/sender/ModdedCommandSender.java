@@ -52,12 +52,12 @@ public class ModdedCommandSender implements ICommandSender {
         //? if minecraft: >=26.4 {
         return me.lucko.fabric.api.permissions.v0.Permissions.check(commandSource, permission.fullPermission(), net.minecraft.server.permissions.PermissionLevel.byId(defaultLevel));
         //? } else {
-        /*return me.lucko.fabric.api.permissions.v0.Permissions.check(commandSource, permission.fullPermission(), defaultLevel);*/
-        //? }
+        /*return me.lucko.fabric.api.permissions.v0.Permissions.check(commandSource, permission.fullPermission(), defaultLevel);
+        *///? }
 
         //? } else {
-        //? if neoforge {
-        /*if (commandSource.getPlayer() != null) {
+        /*//? if neoforge {
+        /^if (commandSource.getPlayer() != null) {
             com.discordsrv.neoforge.DiscordSRVNeoForgePermissionAPI.NeoForgePermission neoforgePermission = com.discordsrv.neoforge.DiscordSRVNeoForgePermissionAPI.permissionNodes.get(permission.template());
             if (permission instanceof Permission.Parameterized parameterizedPermission) {
                 net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext<String> context = neoforgePermission.dynamicContextKey().createContext(parameterizedPermission.parameter());
@@ -69,12 +69,12 @@ public class ModdedCommandSender implements ICommandSender {
             //? if minecraft: >=1.21.11 {
             return commandSource.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(defaultLevel)));
              //?} else {
-            //return commandSource.hasPermission(defaultLevel);
-            //?}
+            /^return commandSource.hasPermission(defaultLevel);
+            ^///?}
         }
-        */
-        //? }
-        //? }
+        
+        ^///? }
+        *///? }
     }
 
     @Override
@@ -97,16 +97,16 @@ public class ModdedCommandSender implements ICommandSender {
         //? if minecraft: >=26.2 {
         Vec3 spawnPos = level == null ? Vec3.ZERO : Vec3.atCenterOf(level.getRespawnData().pos());
         //?} else if minecraft: >=1.21.9 {
-        //Vec3 spawnPos = level == null ? Vec3.ZERO : level.getRespawnData().pos().getCenter();
-         //?} else {
-        //Vec3 spawnPos = Vec3.atLowerCornerOf(level.getSharedSpawnPos());
-         //?}
+        /*Vec3 spawnPos = level == null ? Vec3.ZERO : level.getRespawnData().pos().getCenter();
+         *///?} else {
+        /*Vec3 spawnPos = Vec3.atLowerCornerOf(level.getSharedSpawnPos());
+         *///?}
 
         //? if minecraft: >=1.21.11 {
         net.minecraft.server.permissions.PermissionSet permissionSet = net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS;
         //?} else {
-        //int permissionSet = 4;
-         //?}
+        /*int permissionSet = 4;
+         *///?}
 
         //? if minecraft: >=26.3 {
         return new CommandSourceStack(

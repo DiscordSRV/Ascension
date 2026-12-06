@@ -133,8 +133,8 @@ public class ModdedCommandHandler implements ICommandHandler {
         //? if minecraft: >=26.4 {
         LiteralCommandNode<CommandSourceStack> node = BrigadierUtil.convertToBrigadier(discordSRV, command, this::getSender, this::getPermissionChecker, this::convertArgumentType, this::convertSuggestionProvider);
         //? } else {
-        /*LiteralCommandNode<CommandSourceStack> node = BrigadierUtil.convertToBrigadier(discordSRV, command, this::getSender, this::getPermissionChecker);*/
-        //? }
+        /*LiteralCommandNode<CommandSourceStack> node = BrigadierUtil.convertToBrigadier(discordSRV, command, this::getSender, this::getPermissionChecker);
+        *///? }
         ((CommandDispatcherAccessor) discordSRV.getServer().getCommands()).discordsrv$registerCommand(node, false);
     }
 
@@ -143,8 +143,8 @@ public class ModdedCommandHandler implements ICommandHandler {
             //? if minecraft: >=26.4 {
             return BrigadierUtil.convertToBrigadier(discordSRV, command, this::getSender, this::getPermissionChecker, this::convertArgumentType, this::convertSuggestionProvider);
             //?} else {
-            /*return BrigadierUtil.convertToBrigadier(discordSRV, command, this::getSender, this::getPermissionChecker);*/
-            //?}
+            /*return BrigadierUtil.convertToBrigadier(discordSRV, command, this::getSender, this::getPermissionChecker);
+            *///?}
         }).collect(Collectors.toSet()), true);
     }
 }
