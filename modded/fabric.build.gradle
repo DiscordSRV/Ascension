@@ -18,9 +18,6 @@ var is26_1 = sc.eval(minecraftVersion, ">=26.1")
 var is26_4 = sc.eval(minecraftVersion, ">=26.4")
 
 sc.properties.tags(minecraftVersion, "fabric")
-if (minecraftVersion == "26.4") {
-    minecraftVersion = "26.4-rc-1"
-}
 
 java {
     var java = is26_1
@@ -141,7 +138,7 @@ tasks.register("runFabric" + minecraftVersion, net.fabricmc.loom.task.prod.Serve
     group = "run fabric"
 
     installerVersion = "1.1.2"
-    loaderVersion = "0.20.0"
+    loaderVersion = "0.20.1"
     minecraftVersion = project.name.split('-', 2)[0]
 
     mods.setFrom is26_1 ? shadowJar.archiveFile : remapJar.archiveFile
