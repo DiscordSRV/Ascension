@@ -231,10 +231,41 @@ public class TranslationLoader {
         // Unescape %
         value = value.replace("%%", "%");
 
-        // if the value contains { xor }, for example a minecraft client keypad { or }. Which means they are unmatched and Adventure will freak out.
-        if (value.contains("{") ^ value.contains("}")) {
-            return new MessageFormat(value.replace("{", "").replace("}", ""), locale);
+        // Escape unmatched braces and literal apostrophes for MessageFormat.
+        boolean[] escape = new boolean[value.length()];
+        int[] openBraces = new int[value.length()];
+        int openCount = 0;
+
+        for (int i = 0; i < value.length(); i++) {
+            switch (value.charAt(i)) {
+                case '{' -> openBraces[openCount++] = i;
+                case '}' -> {
+                    if (openCount == 0) {
+                        escape[i] = true;
+                    } else {
+                        openCount--;
+                    }
+                }
+                default -> { }
+            }
         }
-        return new MessageFormat(value, locale);
+
+        while (openCount > 0) {
+            escape[openBraces[--openCount]] = true;
+        }
+
+        StringBuilder pattern = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '\'') {
+                pattern.append("''");
+            } else if (escape[i]) {
+                pattern.append(c == '{' ? "'{'" : "'}'");
+            } else {
+                pattern.append(c);
+            }
+        }
+
+        return new MessageFormat(pattern.toString(), locale);
     }
 }
