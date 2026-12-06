@@ -38,7 +38,8 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 public class TranslationLoader {
 
@@ -57,9 +58,9 @@ public class TranslationLoader {
             translationStore.defaultLocale(ComponentFactory.TRANSLATION_LOCALE);
 
             Path languages = discordSRV.dataDirectory().resolve("game_languages");
-            if (Files.exists(languages)) {
-                loadFromFiles(languages, translationStore);
-            }
+            extractArchives(languages);
+            moveLooseLanguageFiles(languages);
+            if (Files.exists(languages)) loadFromFiles(languages, translationStore);
 
             // Remove our previous store
             if (currentTranslationStore != null) {
@@ -73,20 +74,110 @@ public class TranslationLoader {
         }
     }
 
+    private void extractArchives(Path languages) throws IOException {
+        if (!Files.isDirectory(languages)) return;
+        try (var paths = Files.list(languages)) {
+            for (Path archive : paths.filter(Files::isRegularFile).toList()) {
+                String name = archive.getFileName().toString().toLowerCase(Locale.ROOT);
+                if (!name.endsWith(".jar") && !name.endsWith(".zip")) continue;
+                logger.debug("Found language archive in game_languages: " + archive.getFileName());
+                try {
+                    int extracted = extractFromArchive(archive, languages);
+                    if (extracted == 0) {
+                        logger.debug("No .json or .lang files in a lang directory were found in " + archive.getFileName());
+                    }
+                    Files.delete(archive);
+                    logger.debug("Extracted " + extracted + " language files from " + archive.getFileName() + " and deleted the file");
+                } catch (IOException exception) {
+                    logger.warning("Failed to extract language files from " + archive.getFileName() + "; keeping the file in game_languages", exception);
+                }
+            }
+        }
+    }
+
+    private void moveLooseLanguageFiles(Path languages) throws IOException {
+        try (var paths = Files.list(languages)) {
+            for (Path file : paths.filter(Files::isRegularFile).toList()) {
+                String filename = file.getFileName().toString();
+                int extensionIndex = filename.lastIndexOf('.');
+                if (extensionIndex <= 0) continue;
+
+                String extension = filename.substring(extensionIndex + 1);
+                if (!extension.equalsIgnoreCase("json") && !extension.equalsIgnoreCase("lang")) continue;
+
+                String localeName = filename.substring(0, extensionIndex);
+                Locale locale = ComponentUtil.extractLocale(localeName);
+                if (locale == null || locale.getLanguage().isEmpty()) {
+                    logger.debug("Leaving language file " + filename + " in game_languages because its filename does not contain a valid locale");
+                    continue;
+                }
+
+                Path localeDirectory = languages.resolve(localeName);
+                Files.createDirectories(localeDirectory);
+                Path destination = localeDirectory.resolve(filename);
+                int suffix = 2;
+                while (Files.exists(destination)) {
+                    String uniqueName = filename.substring(0, extensionIndex) + "-" + suffix++ + filename.substring(extensionIndex);
+                    destination = localeDirectory.resolve(uniqueName);
+                }
+                Files.move(file, destination);
+                logger.debug("Moved loose language file " + filename + " to " + languages.relativize(destination));
+            }
+        }
+    }
+
+    private int extractFromArchive(Path archive, Path languages) throws IOException {
+        int extracted = 0;
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (!entry.isDirectory() && isLanguageFile(entry.getName())) {
+                    try (InputStream input = zip.getInputStream(entry)) {
+                        writeLanguageFile(archive, Path.of(entry.getName()), entry.getName(), input, languages);
+                        extracted++;
+                        logger.debug("Extracted " + entry.getName() + " from " + archive.getFileName());
+                    }
+                }
+            }
+        }
+        return extracted;
+    }
+
+    private boolean isLanguageFile(String path) {
+        return path.replace('\\', '/').toLowerCase(Locale.ROOT).contains("/lang/")
+                && (path.toLowerCase(Locale.ROOT).endsWith(".json") || path.toLowerCase(Locale.ROOT).endsWith(".lang"));
+    }
+
+    private void writeLanguageFile(Path source, Path relative, String entryName, InputStream input, Path languages) throws IOException {
+        String filename = relative.getFileName().toString();
+        int extension = filename.lastIndexOf('.');
+        if (extension <= 0) return;
+        String locale = filename.substring(0, extension);
+        Path localeDirectory = languages.resolve(locale);
+        Files.createDirectories(localeDirectory);
+        String sourceName = source.getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
+        String entryPath = entryName.replace('\\', '_').replace('/', '_').replaceAll("[^a-zA-Z0-9._-]", "_");
+        Files.copy(input, localeDirectory.resolve(sourceName + "_" + entryPath), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
     protected void loadFromFiles(Path folder, TranslationStore<MessageFormat> translationStore) throws IOException {
-        try (Stream<Path> paths = Files.list(folder)) {
+        try (var paths = Files.walk(folder)) {
             paths.forEach(path -> {
+                if (!Files.isRegularFile(path)) return;
                 String fileName = path.getFileName().toString();
                 int lastDot = fileName.lastIndexOf(".");
                 String extension = lastDot == -1 ? null : fileName.substring(lastDot + 1);
-                if (extension == null || !(extension.equals("json") || extension.equals("lang"))) {
-                    discordSRV.logger().warning("Unexpected file in game_languages: " + fileName);
-                    return;
-                }
 
                 try {
+                    if (extension == null || (!extension.equalsIgnoreCase("json") && !extension.equalsIgnoreCase("lang"))) {
+                        discordSRV.logger().debug("Unexpected file in game_languages: " + fileName);
+                        return;
+                    }
+
                     // Grab locale from file name to pass to MessageFormat
-                    String language = fileName.substring(0, lastDot);
+                    Path relative = folder.relativize(path);
+                    String language = relative.getNameCount() > 1 ? relative.getName(0).toString() : fileName.substring(0, lastDot);
                     Locale locale = ComponentUtil.extractLocale(language);
 
                     URL url = path.toUri().toURL();
@@ -98,7 +189,7 @@ public class TranslationLoader {
                         translations = getFromProperties(url);
                     }
                     if (translations != null && !translations.isEmpty()) {
-                        translations.forEach((key, value) -> translationStore.register(key, locale, messageFormat(value, locale)));
+                        registerTranslations(translations, locale, fileName, translationStore);
                         logger.debug("Loaded " + translations.size() + " translations from " + fileName + " (in " + locale + ")");
                     }
                 } catch (Throwable t) {
@@ -106,6 +197,19 @@ public class TranslationLoader {
                 }
             });
         }
+    }
+
+    private void registerTranslations(Map<String, String> translations, Locale locale, String source, TranslationStore<MessageFormat> translationStore) {
+        translations.forEach((key, value) -> {
+            if (translationStore.contains(key, locale)) {
+                return;
+            }
+            try {
+                translationStore.register(key, locale, messageFormat(value, locale));
+            } catch (IllegalArgumentException exception) {
+                logger.warning("Failed to register translation " + key + " from " + source + " (in " + locale + ")", exception);
+            }
+        });
     }
 
     protected Map<String, String> getFromProperties(URL url) throws IOException {
@@ -121,9 +225,15 @@ public class TranslationLoader {
     }
 
     protected Map<String, String> getFromJson(URL url) throws IOException {
+        try (InputStream inputStream = url.openStream()) {
+            return getFromJson(inputStream);
+        }
+    }
+
+    protected Map<String, String> getFromJson(InputStream inputStream) throws IOException {
         Map<String, String> translations = new HashMap<>();
 
-        JsonNode node = discordSRV.json().readTree(url);
+        JsonNode node = discordSRV.json().readTree(inputStream);
         node.fields().forEachRemaining(entry -> translations.put(entry.getKey(), entry.getValue().textValue()));
 
         return translations;
@@ -162,6 +272,41 @@ public class TranslationLoader {
         // Unescape %
         value = value.replace("%%", "%");
 
-        return new MessageFormat(value, locale);
+        // Escape unmatched braces and literal apostrophes for MessageFormat.
+        boolean[] escape = new boolean[value.length()];
+        int[] openBraces = new int[value.length()];
+        int openCount = 0;
+
+        for (int i = 0; i < value.length(); i++) {
+            switch (value.charAt(i)) {
+                case '{' -> openBraces[openCount++] = i;
+                case '}' -> {
+                    if (openCount == 0) {
+                        escape[i] = true;
+                    } else {
+                        openCount--;
+                    }
+                }
+                default -> { }
+            }
+        }
+
+        while (openCount > 0) {
+            escape[openBraces[--openCount]] = true;
+        }
+
+        StringBuilder pattern = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '\'') {
+                pattern.append("''");
+            } else if (escape[i]) {
+                pattern.append(c == '{' ? "'{'" : "'}'");
+            } else {
+                pattern.append(c);
+            }
+        }
+
+        return new MessageFormat(pattern.toString(), locale);
     }
 }
