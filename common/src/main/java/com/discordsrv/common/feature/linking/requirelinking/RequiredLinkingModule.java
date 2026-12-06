@@ -50,6 +50,7 @@ import java.util.*;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 public abstract class RequiredLinkingModule<T extends DiscordSRV> extends AbstractModule<T> {
@@ -250,6 +251,22 @@ public abstract class RequiredLinkingModule<T extends DiscordSRV> extends Abstra
             String playerName,
             boolean join
     ) {
+        return getBlockReasonForRequirementGroups(
+                config,
+                Collections.singletonList(additionalRequirements),
+                playerUUID,
+                playerName,
+                join
+        );
+    }
+
+    protected Task<Component> getBlockReasonForRequirementGroups(
+            RequirementsConfig config,
+            List<List<ParsedRequirements>> requirementGroups,
+            UUID playerUUID,
+            String playerName,
+            boolean join
+    ) {
         if (storageBypass.contains(playerUUID) || config.bypassUUIDs.contains(playerUUID.toString())) {
             // Bypasses: let them through
             logger().debug("Player " + playerName + " is bypassing required linking requirements");
@@ -266,43 +283,45 @@ public abstract class RequiredLinkingModule<T extends DiscordSRV> extends Abstra
         }
 
         return linkProvider.query(playerUUID, true).then(link -> {
-            if (!link.isPresent()) {
+            if (link.isEmpty()) {
                 // User is not linked
                 return linkProvider.getLinkingInstructions(playerName, playerUUID, null, join ? "join" : "freeze")
                         .thenApply(ComponentUtil::fromAPI);
             }
 
             long userId = link.get().userId();
-            if (additionalRequirements.isEmpty()) {
+            if (requirementGroups.stream().allMatch(List::isEmpty)) {
                 // No additional requirements: let them through
                 return Task.completed(null);
             }
 
-            Task<Void> pass = new Task<>();
-            List<Task<Boolean>> all = new ArrayList<>();
-
-            for (ParsedRequirements requirement : additionalRequirements) {
-                Task<Boolean> future = requirement.predicate().apply(Someone.of(discordSRV, playerUUID, userId));
-
-                all.add(future.thenApply(val -> {
-                    if (val) {
-                        pass.complete(null);
-                    }
-                    return val;
-                }).whenFailed(t -> logger().debug("Check \"" + requirement.input() + "\" failed for "
-                                       + playerName + " / " + Long.toUnsignedString(userId), t)));
-            }
-
-            // Complete when at least one passes or all of them completed
-            return Task.anyOf(pass, Task.allOf(all)).thenApply(v -> {
-                if (pass.isDone()) {
-                    // One of the futures passed: let them through
-                    return null;
+            List<Task<Boolean>> groupChecks = new ArrayList<>();
+            for (List<ParsedRequirements> group : requirementGroups) {
+                if (group.isEmpty()) {
+                    continue;
                 }
 
-                // None of the futures passed: additional requirements not met
-                return discordSRV.messagesConfig().failedRequirements.asComponent();
-            });
+                AtomicBoolean groupPassed = new AtomicBoolean(false);
+                Task<Void> groupPass = new Task<>();
+                List<Task<Boolean>> checks = new ArrayList<>();
+                for (ParsedRequirements requirement : group) {
+                    checks.add(requirement.predicate().apply(Someone.of(discordSRV, playerUUID, userId))
+                            .thenApply(passed -> {
+                                if (passed) {
+                                    groupPassed.set(true);
+                                    groupPass.complete(null);
+                                }
+                                return passed;
+                            })
+                            .whenFailed(t -> logger().debug("Check \"" + requirement.input() + "\" failed for " + playerName + " / " + Long.toUnsignedString(userId), t)));
+                }
+
+                groupChecks.add(Task.anyOf(groupPass, Task.allOf(checks)).thenApply(ignored -> groupPassed.get()));
+            }
+
+            return Task.allOf(groupChecks).thenApply(results ->
+                    results.stream().allMatch(Boolean::booleanValue) ? null : discordSRV.messagesConfig().failedRequirements.asComponent()
+            );
         });
     }
 }

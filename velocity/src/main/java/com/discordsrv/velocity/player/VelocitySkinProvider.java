@@ -31,8 +31,8 @@ import com.velocitypowered.api.util.GameProfile;
 
 public class VelocitySkinProvider extends AbstractModule<VelocityDiscordSRV> {
 
-    public VelocitySkinProvider(VelocityDiscordSRV discordSRV, Logger logger) {
-        super(discordSRV, logger);
+    public VelocitySkinProvider(VelocityDiscordSRV discordSRV) {
+        super(discordSRV);
     }
 
     @Subscribe
