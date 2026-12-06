@@ -32,32 +32,47 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Helper class to convert DiscordSRV's abstract command tree into a brigadier one.
  */
 public final class BrigadierUtil {
 
-    private static final Map<GameCommand, CommandNode<?>> CACHE = new ConcurrentHashMap<>();
-
     private BrigadierUtil() {}
 
     public static <S> LiteralCommandNode<S> convertToBrigadier(DiscordSRV discordSRV, GameCommand command, @Nullable Function<S, ICommandSender> commandSenderMapper) {
-        return (LiteralCommandNode<S>) convert(discordSRV, command, commandSenderMapper);
+        return convertToBrigadier(discordSRV, command, commandSenderMapper, null);
+    }
+
+    public static <S> LiteralCommandNode<S> convertToBrigadier(DiscordSRV discordSRV, GameCommand command, @Nullable Function<S, ICommandSender> commandSenderMapper, @Nullable Function<Permission, Predicate<S>> permissionCheckerMapper) {
+        return convertToBrigadier(discordSRV, command, commandSenderMapper, permissionCheckerMapper, null, null);
+    }
+
+    public static <S> LiteralCommandNode<S> convertToBrigadier(
+            DiscordSRV discordSRV,
+            GameCommand command,
+            @Nullable Function<S, ICommandSender> commandSenderMapper,
+            @Nullable Function<Permission, Predicate<S>> permissionCheckerMapper,
+            @Nullable Function<GameCommand, ArgumentType<?>> argumentTypeMapper,
+            @Nullable Function<GameCommand, SuggestionProvider<S>> suggestionProviderMapper
+    ) {
+        return (LiteralCommandNode<S>) convert(discordSRV, command, commandSenderMapper, permissionCheckerMapper, argumentTypeMapper, suggestionProviderMapper, new IdentityHashMap<>());
     }
 
     @SuppressWarnings("unchecked")
-    private static <S> CommandNode<S> convert(DiscordSRV discordSRV, GameCommand commandBuilder, @Nullable Function<S, ICommandSender> commandSenderMapper) {
-        CommandNode<S> alreadyConverted = (CommandNode<S>) CACHE.get(commandBuilder);
+    private static <S> CommandNode<S> convert(DiscordSRV discordSRV, GameCommand commandBuilder, @Nullable Function<S, ICommandSender> commandSenderMapper, @Nullable Function<Permission, Predicate<S>> permissionCheckerMapper, @Nullable Function<GameCommand, ArgumentType<?>> argumentTypeMapper, @Nullable Function<GameCommand, SuggestionProvider<S>> suggestionProviderMapper, Map<GameCommand, CommandNode<S>> convertedNodes) {
+        CommandNode<S> alreadyConverted = convertedNodes.get(commandBuilder);
         if (alreadyConverted != null) {
             return alreadyConverted;
         }
@@ -73,22 +88,29 @@ public final class BrigadierUtil {
         if (type == GameCommand.ArgumentType.LITERAL) {
             argumentBuilder = LiteralArgumentBuilder.literal(label);
         } else {
-            argumentBuilder = RequiredArgumentBuilder.argument(label, convertType(commandBuilder));
+            ArgumentType<?> argumentType = argumentTypeMapper == null
+                    ? convertType(commandBuilder)
+                    : argumentTypeMapper.apply(commandBuilder);
+            argumentBuilder = RequiredArgumentBuilder.argument(label, argumentType);
         }
 
         for (GameCommand child : commandBuilder.getChildren()) {
-            argumentBuilder.then(convert(discordSRV, child, commandSenderMapper));
+            argumentBuilder.then(convert(discordSRV, child, commandSenderMapper, permissionCheckerMapper, argumentTypeMapper, suggestionProviderMapper, convertedNodes));
         }
         if (redirection != null) {
-            argumentBuilder.redirect(convert(discordSRV, redirection, commandSenderMapper));
+            argumentBuilder.redirect(convert(discordSRV, redirection, commandSenderMapper, permissionCheckerMapper, argumentTypeMapper, suggestionProviderMapper, convertedNodes));
         }
 
         if (commandSenderMapper != null) {
             if (requiredPermission != null) {
-                argumentBuilder.requires(sender -> {
-                    ICommandSender commandSender = commandSenderMapper.apply(sender);
-                    return commandSender.hasPermission(requiredPermission);
-                });
+                if (permissionCheckerMapper != null) {
+                    argumentBuilder.requires(permissionCheckerMapper.apply(requiredPermission));
+                } else {
+                    argumentBuilder.requires(sender -> {
+                        ICommandSender commandSender = commandSenderMapper.apply(sender);
+                        return commandSender.hasPermission(requiredPermission);
+                    });
+                }
             }
             argumentBuilder.executes(context -> {
                 ICommandSender commandSender = commandSenderMapper.apply(context.getSource());
@@ -103,7 +125,7 @@ public final class BrigadierUtil {
                 return Command.SINGLE_SUCCESS;
             });
             if (argumentBuilder instanceof RequiredArgumentBuilder) {
-                ((RequiredArgumentBuilder<S, ?>) argumentBuilder).suggests((context, builder) -> {
+                SuggestionProvider<S> suggestionProvider = suggestionProviderMapper == null ? (context, builder) -> {
                     try {
                         List<?> suggestions = suggester.suggestValues(
                                 commandSenderMapper.apply(context.getSource()),
@@ -115,12 +137,13 @@ public final class BrigadierUtil {
                         t.printStackTrace();
                     }
                     return CompletableFuture.completedFuture(builder.build());
-                });
+                } : suggestionProviderMapper.apply(commandBuilder);
+                ((RequiredArgumentBuilder<S, ?>) argumentBuilder).suggests(suggestionProvider);
             }
         }
 
         CommandNode<S> node = argumentBuilder.build();
-        CACHE.put(commandBuilder, node);
+        convertedNodes.put(commandBuilder, node);
         return node;
     }
 
@@ -141,7 +164,7 @@ public final class BrigadierUtil {
         throw new IllegalStateException();
     }
 
-    private static GameCommandArguments getArgumentMapper(CommandContext<?> context) {
+    public static GameCommandArguments getArgumentMapper(CommandContext<?> context) {
         return new GameCommandArguments() {
             @Override
             public <T> T get(String label, Class<T> type) {
