@@ -33,7 +33,7 @@ minecraft.version_range="[1.20.1]"
 minecraft.version_range_label="1.20.1"
 
 [fabric."1.20.1"]
-deps.fabric_api="0.92.3+1.20.1"
+deps.fabric_api="0.92.13+1.20.1"
 deps.fabric_permission_api="0.3.1"
 deps.text_placeholder_api="2.1.4+1.20.1"
 
@@ -69,7 +69,7 @@ minecraft.version_range="[1.21.1]"
 minecraft.version_range_label="1.21.1"
 
 [fabric."1.21.1"]
-deps.fabric_api="0.115.0+1.21.1"
+deps.fabric_api="0.116.19+1.21.1"
 deps.fabric_permission_api="0.3.1"
 deps.text_placeholder_api="2.4.2+1.21"
 
@@ -144,7 +144,7 @@ minecraft.version_range="[1.21.11]"
 minecraft.version_range_label="1.21.11"
 
 [fabric."1.21.11"]
-deps.fabric_api="0.140.2+1.21.11"
+deps.fabric_api="0.141.7+1.21.11"
 deps.fabric_permission_api="0.6.1"
 deps.text_placeholder_api="2.8.1+1.21.10"
 
@@ -159,7 +159,7 @@ minecraft.version_range="[26.1]"
 minecraft.version_range_label="26.1"
 
 [fabric."26.1"]
-deps.fabric_api="0.143.1+26.1"
+deps.fabric_api="0.155.4+26.1.2"
 deps.fabric_permission_api="0.7.0"
 deps.text_placeholder_api="3.0.0-beta.2+26.1"
 
@@ -172,7 +172,7 @@ minecraft.version_range="[26.2]"
 minecraft.version_range_label="26.2"
 
 [fabric."26.2"]
-deps.fabric_api="0.152.0+26.2"
+deps.fabric_api="0.161.1+26.2"
 deps.fabric_permission_api="0.7.0"
 deps.text_placeholder_api="3.1.0-beta.1+26.2"
 
@@ -198,10 +198,10 @@ minecraft.version_range="[26.4]"
 minecraft.version_range_label="26.4"
 
 [fabric."26.4"]
-deps.fabric_api="0.168.1+26.4"
+deps.fabric_api="0.169.2+26.4"
 deps.fabric_permission_api="0.7.2"
-deps.text_placeholder_api="3.2.0+26.3"
+deps.text_placeholder_api="3.3.0+26.4"
 
 [neoforge."26.4"]
-deps.neoforge_version="26.4.0.100"
+deps.neoforge_version="26.4.0.0-beta"
 deps.neoforge_fml_version="11.0.13"
