@@ -392,6 +392,9 @@ public class ComponentFactory implements MinecraftComponentFactory {
                     return translation;
                 }
             }
+
+            //TODO: Link to documentation for adding translations
+            logger.debug("No translation found for key \"" + key + "\" in locale " + locale + ". Add the key to a language file under game_languages/" + locale + "/ (for example, game_languages/" + locale + "/custom.json). If this is a custom key, place the plugin jar, datapack zip, or mod jar file directly in game_languages for automatic extraction, then reload translations.");
             return null;
         }
     }
