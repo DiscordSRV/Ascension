@@ -192,3 +192,16 @@ deps.text_placeholder_api="3.2.0+26.3"
 [neoforge."26.3"]
 deps.neoforge_version="26.3.0.99"
 deps.neoforge_fml_version="11.0.13"
+
+["26.4"]
+minecraft.version_range="[26.4]"
+minecraft.version_range_label="26.4"
+
+[fabric."26.4"]
+deps.fabric_api="0.168.1+26.4"
+deps.fabric_permission_api="0.7.2"
+deps.text_placeholder_api="3.2.0+26.3"
+
+[neoforge."26.4"]
+deps.neoforge_version="26.4.0.100"
+deps.neoforge_fml_version="11.0.13"

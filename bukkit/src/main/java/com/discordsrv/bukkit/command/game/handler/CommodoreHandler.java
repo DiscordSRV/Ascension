@@ -42,7 +42,7 @@ public class CommodoreHandler extends BukkitBasicCommandHandler implements IComm
         super.registerPluginCommand(command, gameCommand);
 
         // The sender (last parameter) cannot be mapped here, as Commodore doesn't map the sender to a Bukkit one.
-        LiteralCommandNode<?> commandNode = BrigadierUtil.convertToBrigadier(discordSRV, gameCommand, null);
+        LiteralCommandNode<?> commandNode = BrigadierUtil.convertToBrigadier(discordSRV, gameCommand, null, null);
         commodore.register(command, commandNode, sender -> gameCommand.hasPermission(discordSRV.playerProvider().player(sender)));
         logger.debug(command.getName() + " registered to Commodore");
     }
