@@ -40,7 +40,9 @@ import com.discordsrv.api.events.discord.message.DiscordMessageReceiveEvent;
 import com.discordsrv.api.events.discord.message.DiscordMessageUpdateEvent;
 import com.discordsrv.api.module.Module;
 import com.discordsrv.common.DiscordSRV;
+import com.discordsrv.common.command.combined.abstraction.CombinedCommand;
 import com.discordsrv.common.core.module.type.AbstractModule;
+import com.discordsrv.common.core.messaging.Messenger;
 import com.discordsrv.common.discord.api.entity.component.DiscordInteractionHookImpl;
 import com.discordsrv.common.discord.api.entity.message.ReceivedDiscordMessageImpl;
 import com.discordsrv.common.events.discord.interaction.command.DiscordChatInputInteractionEventImpl;
@@ -64,6 +66,7 @@ import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.message.MessageUpdateEvent;
 import net.dv8tion.jda.api.interactions.callbacks.IDeferrableCallback;
 import net.dv8tion.jda.api.interactions.commands.Command;
+import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -136,6 +139,15 @@ public class DiscordAPIEventModule extends AbstractModule<DiscordSRV> {
 
     @Subscribe
     public void onGenericInteractionCreate(GenericInteractionCreateEvent event) {
+        Messenger messenger = discordSRV.messenger();
+        if (messenger != null && (event instanceof GenericCommandInteractionEvent || event instanceof CommandAutoCompleteInteractionEvent) && !shouldHandleCommandInteraction(event, messenger)) {
+            return;
+        }
+
+        processGenericInteractionCreate(event);
+    }
+
+    private void processGenericInteractionCreate(GenericInteractionCreateEvent event) {
         if (event.getChannel() == null || !event.getChannel().getType().isMessage()
                 || (!(event instanceof CommandAutoCompleteInteractionEvent) && !(event instanceof IDeferrableCallback))) {
             return;
@@ -162,11 +174,11 @@ public class DiscordAPIEventModule extends AbstractModule<DiscordSRV> {
             );
 
             String focusedOptionName = ((CommandAutoCompleteInteractionEvent) event).getFocusedOption().getName();
+            CommandOption option = command.getOption(focusedOptionName);
             DiscordCommandAutoCompleteInteractionEvent autoComplete = new DiscordCommandAutoCompleteInteractionEvent(
                     (CommandAutoCompleteInteractionEvent) event, command.getId(), user, guildMember, channel, focusedOptionName);
             discordSRV.eventBus().publish(autoComplete);
 
-            CommandOption option = command.getOption(focusedOptionName);
             if (option != null) {
                 CommandOption.AutoCompleteHandler handler = option.getAutoCompleteHandler();
                 if (handler != null) {
@@ -250,7 +262,6 @@ public class DiscordAPIEventModule extends AbstractModule<DiscordSRV> {
                         ((SlashCommandInteractionEvent) event).getSubcommandGroup(),
                         ((SlashCommandInteractionEvent) event).getSubcommandName()
                 );
-
                 DiscordChatInputInteractionEvent interactionEvent = new DiscordChatInputInteractionEventImpl(
                         discordSRV,
                         (SlashCommandInteractionEvent) event,
@@ -305,6 +316,50 @@ public class DiscordAPIEventModule extends AbstractModule<DiscordSRV> {
         if (newEvent != null) {
             discordSRV.eventBus().publish(newEvent);
         }
+    }
+
+    private String selectedInteractionServer(GenericInteractionCreateEvent event) {
+        if (event instanceof SlashCommandInteractionEvent) {
+            OptionMapping option = ((SlashCommandInteractionEvent) event).getOption(CombinedCommand.SERVER_LABEL);
+            return option == null ? null : option.getAsString();
+        }
+        if (event instanceof CommandAutoCompleteInteractionEvent) {
+            CommandAutoCompleteInteractionEvent autocomplete = (CommandAutoCompleteInteractionEvent) event;
+            if (CombinedCommand.SERVER_LABEL.equals(autocomplete.getFocusedOption().getName())) {
+                return null;
+            }
+            OptionMapping option = autocomplete.getOption(CombinedCommand.SERVER_LABEL);
+            return option == null ? null : option.getAsString();
+        }
+        return null;
+    }
+
+    private boolean shouldHandleCommandInteraction(GenericInteractionCreateEvent event, Messenger messenger) {
+        boolean commandOwner = messenger.isCommandOwner();
+        if (event instanceof CommandAutoCompleteInteractionEvent
+                && CombinedCommand.SERVER_LABEL.equals(((CommandAutoCompleteInteractionEvent) event).getFocusedOption().getName())) {
+            return commandOwner;
+        }
+
+        String selectedServer = selectedInteractionServer(event);
+        if (selectedServer == null || selectedServer.isBlank()) {
+            return commandOwner;
+        }
+        if (messenger.serverId().equals(selectedServer)) {
+            return true;
+        }
+        if (!commandOwner || messenger.messagingServers().contains(selectedServer)) {
+            return false;
+        }
+
+        if (event instanceof CommandAutoCompleteInteractionEvent) ((CommandAutoCompleteInteractionEvent) event).replyChoices(Collections.emptyList()).queue();
+        else if (event instanceof SlashCommandInteractionEvent) {
+            ((SlashCommandInteractionEvent) event)
+                    .reply("Selected server is not currently available: " + selectedServer)
+                    .setEphemeral(true)
+                    .queue();
+        }
+        return true;
     }
 
     private DiscordCommand mapCommand(DiscordCommand command, String subCommandGroupName, String subCommandName) {

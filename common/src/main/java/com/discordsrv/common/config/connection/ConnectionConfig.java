@@ -49,6 +49,8 @@ public class ConnectionConfig implements Config {
 
     public StorageConfig storage = new StorageConfig();
 
+    public MessagingConfig messaging = new MessagingConfig();
+
     public MinecraftAuthConfig minecraftAuth = new MinecraftAuthConfig();
 
     public AvatarServiceConfig avatarService = new AvatarServiceConfig();

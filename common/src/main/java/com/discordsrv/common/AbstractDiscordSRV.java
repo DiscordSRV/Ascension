@@ -58,6 +58,9 @@ import com.discordsrv.common.core.eventbus.EventBusImpl;
 import com.discordsrv.common.core.logging.Logger;
 import com.discordsrv.common.core.logging.impl.DependencyLoggingHandler;
 import com.discordsrv.common.core.logging.impl.DiscordSRVLogger;
+import com.discordsrv.common.core.messaging.Messenger;
+import com.discordsrv.common.core.messaging.MessagingBackend;
+import com.discordsrv.common.core.messaging.RedisMessageBroker;
 import com.discordsrv.common.core.module.ModuleManager;
 import com.discordsrv.common.core.module.type.AbstractModule;
 import com.discordsrv.common.core.placeholder.PlaceholderServiceImpl;
@@ -66,6 +69,7 @@ import com.discordsrv.common.core.placeholder.format.DiscordMarkdownFormatImpl;
 import com.discordsrv.common.core.placeholder.result.ComponentResultStringifier;
 import com.discordsrv.common.core.profile.ProfileManagerImpl;
 import com.discordsrv.common.core.storage.Storage;
+import com.discordsrv.common.core.storage.impl.sql.SQLStorage;
 import com.discordsrv.common.core.storage.StorageType;
 import com.discordsrv.common.core.storage.impl.MemoryStorage;
 import com.discordsrv.common.core.update.UpdateChecker;
@@ -177,6 +181,7 @@ public abstract class AbstractDiscordSRV<
     private TranslationLoader translationLoader;
 
     private Storage storage;
+    private Messenger messenger;
     private LinkProvider linkProvider;
 
     // Version
@@ -429,6 +434,11 @@ public abstract class AbstractDiscordSRV<
     @Override
     public final Storage storage() {
         return storage;
+    }
+
+    @Override
+    public final @Nullable Messenger messenger() {
+        return messenger;
     }
 
     @Override
@@ -727,6 +737,7 @@ public abstract class AbstractDiscordSRV<
         placeholderService().addGlobalContext(new DiscordEntityContext(this));
         placeholderService().addGlobalContext(new DiscordGuildMemberContext());
         placeholderService().addGlobalContext(new DebugContext(this));
+        placeholderService().addGlobalContext(new MessagingContext(this));
         placeholderService().addGlobalContext(DurationFormattingContext.class);
         placeholderService().addGlobalContext(BooleanFormattingContext.class);
         placeholderService().addGlobalContext(StringFormattingContext.class);
@@ -911,8 +922,13 @@ public abstract class AbstractDiscordSRV<
         }
 
         if (flags.contains(ReloadFlag.STORAGE)) {
+            if (messenger != null) {
+                messenger.closeMessenger();
+                messenger = null;
+            }
             if (storage != null) {
                 storage.close();
+                storage = null;
             }
 
             try {
@@ -921,7 +937,23 @@ public abstract class AbstractDiscordSRV<
                     if (storageType == StorageType.MEMORY && !MemoryStorage.ENABLED) {
                         storageType = StorageType.H2;
                     }
+                    if (connectionConfig().messaging.enabled
+                            && (connectionConfig().messaging.backend == null
+                            || connectionConfig().messaging.serverId == null
+                            || connectionConfig().messaging.serverId.isBlank()
+                            || connectionConfig().messaging.serverId.length() > 128)) {
+                        throw new StorageException("Messaging requires a configured backend and serverId of 1-128 characters");
+                    }
+                    if (connectionConfig().messaging.enabled
+                            && connectionConfig().messaging.backend == MessagingBackend.SQL
+                            && storageType == StorageType.MEMORY) {
+                        throw new StorageException("SQL messaging requires SQL storage");
+                    }
                     logger().info("Using " + storageType.prettyName() + " as storage, loading drivers...");
+                    if (connectionConfig().messaging.enabled
+                            && connectionConfig().messaging.backend == MessagingBackend.REDIS) {
+                        dependencyManager().redis().downloadRelocateAndLoad().get();
+                    }
                     if (storageType == StorageType.MEMORY) {
                         logger().warning("Using memory as storage backend.");
                         logger().warning("Data will not persist across server restarts.");
@@ -931,6 +963,20 @@ public abstract class AbstractDiscordSRV<
                     }
                     storage = storageType.storageFunction().apply(this);
                     storage.initialize();
+                    if (connectionConfig().messaging.enabled) {
+                        if (connectionConfig().messaging.backend == MessagingBackend.REDIS) {
+                            messenger = new RedisMessageBroker(this);
+                            ((RedisMessageBroker) messenger).initialize();
+                        } else if (connectionConfig().messaging.backend == MessagingBackend.SQL) {
+                            if (!(storage instanceof SQLStorage sqlStorage)) {
+                                throw new StorageException("SQL messaging requires SQL storage");
+                            }
+                            sqlStorage.initializeMessaging();
+                            messenger = sqlStorage;
+                        } else {
+                            throw new StorageException("Unsupported messaging backend: " + connectionConfig().messaging.backend);
+                        }
+                    }
                     logger().info("Storage connection successfully established");
                 } catch (ExecutionException e) {
                     throw new StorageException(e.getCause());
@@ -940,6 +986,18 @@ public abstract class AbstractDiscordSRV<
                     throw new StorageException(t);
                 }
             } catch (StorageException e) {
+                if (messenger != null) {
+                    messenger.closeMessenger();
+                    messenger = null;
+                }
+                if (storage != null) {
+                    try {
+                        storage.close();
+                    } catch (Throwable closeException) {
+                        e.addSuppressed(closeException);
+                    }
+                    storage = null;
+                }
                 e.log(this);
                 logger().error("Failed to connect to storage");
                 if (initial) {
@@ -1056,6 +1114,10 @@ public abstract class AbstractDiscordSRV<
             } catch (IOException ignored) {}
         }
 
+        if (messenger != null) {
+            messenger.closeMessenger();
+            messenger = null;
+        }
         try {
             if (storage != null) {
                 storage.close();

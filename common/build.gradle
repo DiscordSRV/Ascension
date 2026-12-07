@@ -22,10 +22,13 @@ configurations {
     mariadbDriverOnly
     mariadbDriver.extendsFrom mariadbDriverOnly, runtimeDownloadExclude
 
+    redisOnly
+    redis.extendsFrom redisOnly, runtimeDownloadExclude
+
     mcAuthLibOnly
     mcAuthLib.extendsFrom mcAuthLibOnly, runtimeDownloadExclude
 
-    compileOnly.extendsFrom adventureApiOnly, hikariOnly, h2DriverOnly, mysqlDriverOnly, mariadbDriverOnly, mcAuthLibOnly
+    compileOnly.extendsFrom adventureApiOnly, hikariOnly, h2DriverOnly, mysqlDriverOnly, mariadbDriverOnly, redisOnly, mcAuthLibOnly
     testRuntimeOnly.extendsFrom runtimeDownloadOnly
 }
 
@@ -46,6 +49,11 @@ tasks.register('generateResourceForMySQLDriver', GenerateDependencyDownloadResou
 }
 tasks.register('generateResourceForMariaDBDriver', GenerateDependencyDownloadResourceTask) {
     var conf = configurations.mariadbDriver
+    configuration = conf
+    file = 'dependencies/' + conf.name + '.txt'
+}
+tasks.register('generateResourceForRedis', GenerateDependencyDownloadResourceTask) {
+    var conf = configurations.redis
     configuration = conf
     file = 'dependencies/' + conf.name + '.txt'
 }
@@ -111,6 +119,7 @@ dependencies {
     h2DriverOnly(libs.h2)
     mysqlDriverOnly(libs.mysql)
     mariadbDriverOnly(libs.mariadb)
+    redisOnly(libs.lettuce)
 
     // MinecraftAuthentication library
     mcAuthLibOnly(libs.minecraftauth.lib) {
@@ -136,6 +145,7 @@ processResources {
             generateResourceForH2Driver,
             generateResourceForMySQLDriver,
             generateResourceForMariaDBDriver,
+            generateResourceForRedis,
             generateResourceForMCAuthLib
     )
 }

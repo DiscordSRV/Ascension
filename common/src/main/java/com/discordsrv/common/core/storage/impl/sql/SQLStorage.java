@@ -19,9 +19,15 @@
 package com.discordsrv.common.core.storage.impl.sql;
 
 import com.discordsrv.common.DiscordSRV;
+import com.discordsrv.common.config.connection.MessagingConfig;
 import com.discordsrv.common.core.profile.DiscordProfileData;
 import com.discordsrv.common.core.profile.GameProfileData;
 import com.discordsrv.common.core.profile.PlayerRewardData;
+import com.discordsrv.common.core.messaging.MessagingMessage;
+import com.discordsrv.common.core.messaging.MessagingBackend;
+import com.discordsrv.common.core.messaging.Messenger;
+import com.discordsrv.common.core.messaging.MessengerState;
+import com.discordsrv.common.core.logging.NamedLogger;
 import com.discordsrv.common.core.storage.Storage;
 import com.discordsrv.common.exception.StorageException;
 import com.discordsrv.common.feature.linking.AccountLink;
@@ -40,7 +46,8 @@ import java.util.*;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
-public abstract class SQLStorage implements Storage {
+@SuppressWarnings("SqlSourceToSinkFlow")
+public abstract class SQLStorage implements Storage, Messenger {
 
     protected static final String LINKED_ACCOUNTS_TABLE_NAME = "linked_accounts";
     protected static final String LINKING_CODES_TABLE_NAME = "linking_codes";
@@ -50,12 +57,44 @@ public abstract class SQLStorage implements Storage {
     protected static final String GAME_GRANTED_REWARDS_TABLE_NAME = "game_granted_rewards";
     protected static final String DISCORD_GRANTED_REWARDS_TABLE_NAME = "discord_granted_rewards";
     protected static final String LINKING_BYPASS_TABLE_NAME = "linking_bypass";
+    protected static final String MESSAGING_TABLE_NAME = "messaging";
 
     protected final DiscordSRV discordSRV;
+    private final NamedLogger messagingLogger;
+    private final MessengerState messengerState = new MessengerState();
     private Future<?> cleanupTask;
+    private Future<?> messagingPollTask;
+    private long messageCursor;
+    private long messageRecoveryStartTime;
+    private final Map<Long, Long> processedMessageIds = new HashMap<>();
 
     public SQLStorage(DiscordSRV discordSRV) {
         this.discordSRV = discordSRV;
+        this.messagingLogger = new NamedLogger(discordSRV, "SQL_MESSAGING");
+    }
+
+    @Override
+    public DiscordSRV discordSRV() {
+        return discordSRV;
+    }
+
+    @Override
+    public NamedLogger logger() {
+        return messagingLogger;
+    }
+
+    @Override
+    public MessengerState messengerState() {
+        return messengerState;
+    }
+
+    @Override
+    public void publishMessage(@NotNull MessagingMessage message) {
+        if (discordSRV.connectionConfig().messaging.backend != MessagingBackend.SQL) {
+            throw new IllegalStateException("SQL storage cannot send messages using the "
+                    + discordSRV.connectionConfig().messaging.backend + " backend");
+        }
+        insertMessage(message);
     }
 
     public abstract Connection getConnection();
@@ -70,6 +109,24 @@ public abstract class SQLStorage implements Storage {
                             + "PLAYER_UUID varchar(36),"
                             + "constraint LINKING_BYPASS_PK primary key (ID),"
                             + "constraint LINKING_BYPASS_UQ unique (PLAYER_UUID)"
+                            + ");"
+            );
+        }
+    }
+
+    protected static void createMessagingTableGeneric(Connection connection, String tablePrefix) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(
+                    "create table if not exists " + tablePrefix + MESSAGING_TABLE_NAME + " ("
+                            + "ID bigint not null auto_increment,"
+                            + "MESSAGE_ID varchar(36) not null,"
+                            + "SOURCE_SERVER varchar(128) not null,"
+                            + "RECIPIENT_SERVER varchar(128) not null,"
+                            + "MESSAGE_TYPE varchar(128) not null,"
+                            + "PAYLOAD text not null,"
+                            + "CREATED_AT bigint not null,"
+                            + "constraint MESSAGING_PK primary key (ID),"
+                            + "constraint MESSAGING_MESSAGE_UQ unique (MESSAGE_ID)"
                             + ");"
             );
         }
@@ -139,9 +196,32 @@ public abstract class SQLStorage implements Storage {
     }
 
     protected static void addColumnIfMissing(Connection connection, String tableName, String columnName, String columnDefinition) throws SQLException {
-        connection.createStatement().execute(
-                "alter table " + tableName + " add column if not exists " + columnName + " " + columnDefinition
-        );
+        if (columnExists(connection, tableName, columnName)) {
+            return;
+        }
+        // NOTE: "add column if not exists" is MariaDB-only syntax and is rejected by MySQL 8,
+        // so the existence check above has to happen before issuing the ALTER.
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(
+                    "alter table " + tableName + " add column " + columnName + " " + columnDefinition
+            );
+        }
+    }
+
+    private static boolean columnExists(Connection connection, String tableName, String columnName) throws SQLException {
+        String bareTable = tableName;
+        int lastDot = bareTable.lastIndexOf('.');
+        if (lastDot != -1) {
+            bareTable = bareTable.substring(lastDot + 1);
+        }
+        try (ResultSet resultSet = connection.getMetaData().getColumns(connection.getCatalog(), null, bareTable, null)) {
+            while (resultSet.next()) {
+                if (columnName.equalsIgnoreCase(resultSet.getString("COLUMN_NAME"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
     private void useConnection(CheckedConsumer<Connection> connectionConsumer) throws StorageException {
         useConnection(connection -> {
@@ -181,16 +261,45 @@ public abstract class SQLStorage implements Storage {
 
     @Override
     public void initialize() {
-        useConnection((CheckedConsumer<Connection>) connection -> createTables(
-                connection,
-                tablePrefix()
-        ));
+        MessagingConfig config = discordSRV.connectionConfig().messaging;
+        useConnection(connection -> {
+            createTables(connection, tablePrefix());
+            if (config.enabled && config.backend == MessagingBackend.SQL) {
+                createMessagingTableGeneric(connection, tablePrefix());
+            }
+        });
+
         this.cleanupTask = discordSRV.scheduler().runAtFixedRate(this::cleanupDatabase, Duration.ofMinutes(1), Duration.ofMinutes(30));
+    }
+
+    public void initializeMessaging() {
+        MessagingConfig config = discordSRV.connectionConfig().messaging;
+        if (!config.enabled) {
+            return;
+        }
+
+        if (config.backend != MessagingBackend.SQL) {
+            throw new IllegalStateException("SQL storage cannot initialize the " + config.backend + " messaging backend");
+        }
+        this.messageRecoveryStartTime = getTimeMS();
+        this.messageCursor = getLatestMessageId();
+        this.messagingPollTask = discordSRV.scheduler().runAtFixedRate(
+                this::pollMessages,
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(1)
+        );
+
+        initializeMessenger();
     }
 
     @Override
     @MustBeInvokedByOverriders
     public void close() throws StorageException {
+        if (messagingPollTask != null) {
+            messagingPollTask.cancel(false);
+            messagingPollTask = null;
+        }
+        closeMessenger();
         if (this.cleanupTask != null) {
             this.cleanupTask.cancel(false);
         }
@@ -203,8 +312,84 @@ public abstract class SQLStorage implements Storage {
                 statement.setLong(1, getTimeMS());
                 statement.executeUpdate();
             }
+            if (discordSRV.connectionConfig().messaging.enabled
+                    && discordSRV.connectionConfig().messaging.backend == MessagingBackend.SQL) {
+                try (PreparedStatement statement = connection.prepareStatement("delete from " + tablePrefix() + MESSAGING_TABLE_NAME + " WHERE CREATED_AT < ?;")) {
+                    statement.setLong(1, getTimeMS() - Duration.ofDays(7).toMillis());
+                    statement.executeUpdate();
+                }
+            }
         });
     }
+
+    private void insertMessage(MessagingMessage message) {
+        useConnection(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "insert into " + tablePrefix() + MESSAGING_TABLE_NAME
+                            + " (MESSAGE_ID, SOURCE_SERVER, RECIPIENT_SERVER, MESSAGE_TYPE, PAYLOAD, CREATED_AT) values (?, ?, ?, ?, ?, ?);"
+            )) {
+                statement.setString(1, message.id().toString());
+                statement.setString(2, message.source());
+                statement.setString(3, message.recipient());
+                statement.setString(4, message.type());
+                statement.setString(5, message.payload());
+                statement.setLong(6, message.createdAt());
+                expectEffectedRows(statement.executeUpdate(), 1);
+            }
+        });
+    }
+
+    private long getLatestMessageId() {
+        return useConnection(connection -> {
+            try (Statement statement = connection.createStatement();
+                 ResultSet resultSet = statement.executeQuery("select max(ID) from " + tablePrefix() + MESSAGING_TABLE_NAME + ";")) {
+                return resultSet.next() ? resultSet.getLong(1) : 0L;
+            }
+        });
+    }
+
+    private synchronized void pollMessages() {
+        long messageRetentionCutoff = getTimeMS() - Duration.ofDays(7).plus(Duration.ofMinutes(30)).toMillis();
+        processedMessageIds.entrySet().removeIf(entry -> entry.getValue() < messageRetentionCutoff);
+
+        List<StoredMessage> messages = useConnection(connection -> {
+            List<StoredMessage> results = new ArrayList<>();
+            // Re-scan messages created since startup to catch lower IDs that commit after higher IDs.
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "select ID, MESSAGE_ID, SOURCE_SERVER, RECIPIENT_SERVER, MESSAGE_TYPE, PAYLOAD, CREATED_AT from "
+                            + tablePrefix() + MESSAGING_TABLE_NAME + " where ID > ? or CREATED_AT >= ? order by ID asc;"
+            )) {
+                statement.setLong(1, messageCursor);
+                statement.setLong(2, messageRecoveryStartTime);
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        results.add(new StoredMessage(
+                                resultSet.getLong("ID"),
+                                new MessagingMessage(
+                                        UUID.fromString(resultSet.getString("MESSAGE_ID")),
+                                        resultSet.getString("SOURCE_SERVER"),
+                                        resultSet.getString("RECIPIENT_SERVER"),
+                                        resultSet.getString("MESSAGE_TYPE"),
+                                        resultSet.getString("PAYLOAD"),
+                                        resultSet.getLong("CREATED_AT")
+                                )
+                        ));
+                    }
+                }
+            }
+            return results;
+        });
+        for (StoredMessage message : messages) {
+            if (processedMessageIds.containsKey(message.id())) {
+                continue;
+            }
+            receive(message.message());
+            processedMessageIds.put(message.id(), message.message().createdAt());
+            messageCursor = Math.max(messageCursor, message.id());
+        }
+    }
+
+    private record StoredMessage(long id, MessagingMessage message) {}
 
     @Override
     public @Nullable AccountLink getLinkByPlayerUUID(@NotNull UUID playerUUID) {

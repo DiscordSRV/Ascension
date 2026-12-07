@@ -25,9 +25,11 @@ import com.discordsrv.common.abstraction.player.provider.model.SkinInfo;
 import com.discordsrv.common.abstraction.player.provider.model.Textures;
 import com.discordsrv.velocity.VelocityDiscordSRV;
 import com.discordsrv.velocity.command.game.sender.VelocityCommandSender;
+import com.velocitypowered.api.proxy.ConnectionRequestBuilder;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.player.PlayerSettings;
 import com.velocitypowered.api.proxy.player.SkinParts;
+import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.util.GameProfile;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.text.Component;
@@ -64,6 +66,10 @@ public class VelocityPlayer extends VelocityCommandSender implements IPlayer {
     public Task<Void> kick(Component component) {
         player.disconnect(component);
         return Task.completed(null);
+    }
+
+    public Task<ConnectionRequestBuilder.Result> switchServer(RegisteredServer server) {
+        return Task.of(player.createConnectionRequest(server).connect());
     }
 
     @Override

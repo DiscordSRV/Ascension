@@ -26,6 +26,7 @@ import com.discordsrv.bungee.module.BungeeQuitModule;
 import com.discordsrv.bungee.module.BungeeServerSwitchModule;
 import com.discordsrv.bungee.player.BungeePlayerProvider;
 import com.discordsrv.bungee.plugin.BungeePluginManager;
+import com.discordsrv.bungee.requiredlinking.BungeeRequiredLinkingModule;
 import com.discordsrv.common.AbstractDiscordSRV;
 import com.discordsrv.common.abstraction.plugin.PluginManager;
 import com.discordsrv.common.command.game.abstraction.handler.ICommandHandler;
@@ -78,6 +79,7 @@ public class BungeeDiscordSRV extends AbstractDiscordSRV<DiscordSRVBungeeBootstr
 
         // Chat
         registerModule(MinecraftToDiscordChatModule::new);
+        registerModule(BungeeRequiredLinkingModule::new);
         registerModule(BungeeJoinModule::new);
         registerModule(BungeeQuitModule::new);
         registerModule(BungeeServerSwitchModule::new);

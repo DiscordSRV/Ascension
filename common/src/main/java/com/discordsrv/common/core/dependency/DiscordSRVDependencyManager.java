@@ -68,6 +68,10 @@ public class DiscordSRVDependencyManager {
         return loader("dependencies/mariadbDriver.txt");
     }
 
+    public DependencyLoader redis() throws IOException {
+        return loader("dependencies/redis.txt");
+    }
+
     public DependencyLoader mcAuthLib() throws IOException {
         return loader("dependencies/mcAuthLib.txt");
     }
