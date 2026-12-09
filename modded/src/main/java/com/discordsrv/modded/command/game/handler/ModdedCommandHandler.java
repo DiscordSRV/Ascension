@@ -55,7 +55,7 @@ public class ModdedCommandHandler implements ICommandHandler {
         //? if fabric
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((_, _, _) -> registerAll());
         //? if neoforge
-        //net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent event) -> registerAll(event.getDispatcher()));
+        //net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent _) -> registerAll());
     }
 
     //? if minecraft: >=26.4 {
@@ -69,10 +69,16 @@ public class ModdedCommandHandler implements ICommandHandler {
 
     private java.util.function.Predicate<CommandSourceStack> getPermissionChecker(Permission permission) {
         int defaultLevel = permission.requiresOpByDefault() ? 4 : 0;
+        //? if fabric {
         return PermissionPredicates.require(
                 PermissionNode.of(ModdedDiscordSRV.id("discordsrv", permission.permissionNode())),
                 PermissionLevel.byId(defaultLevel)
         );
+        //? } else {
+/*//        return new PermissionProviderCheck<>(new PermissionCheck.Require(DiscordSRVNeoForgePermissionAPI.allPermissions.get(permission).node()));
+        // Currently, NeoForge doesn't support 26.4 new permission checks.
+        return new PermissionProviderCheck<>(PermissionCheck.AlwaysPass.INSTANCE);
+        *///? }
     }
 
     private ArgumentType<?> convertArgumentType(GameCommand command) {

@@ -18,6 +18,7 @@
 
 package com.discordsrv.neoforge;
 
+import com.discordsrv.common.permission.game.Permission;
 import com.discordsrv.common.permission.game.PermissionTemplate;
 import com.discordsrv.common.permission.game.Permissions;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -56,10 +57,10 @@ public class DiscordSRVNeoForgePermissionAPI {
                     //? if minecraft: >=1.21.11 {
                     (player, uuid, permissionDynamicContexts) -> !permissionTemplate.requiresOpByDefault() || (player != null && player.permissions().hasPermission(new net.minecraft.server.permissions.Permission.HasCommandLevel(net.minecraft.server.permissions.PermissionLevel.byId(4)))),
                     //?} else if minecraft: >=1.21.9 {
-                    //(player, uuid, permissionDynamicContexts) -> !permissionTemplate.requiresOpByDefault() || (player != null && bootstrap.getServer().getProfilePermissions(new net.minecraft.server.players.NameAndId(player.getGameProfile())) >= 4),
-                    //?} else {
-                    //(player, uuid, permissionDynamicContexts) -> !permissionTemplate.requiresOpByDefault() || (player != null && bootstrap.getServer().getProfilePermissions(player.getGameProfile()) >= 4),
-                    //?}
+                    /*(player, uuid, permissionDynamicContexts) -> !permissionTemplate.requiresOpByDefault() || (player != null && bootstrap.getServer().getProfilePermissions(new net.minecraft.server.players.NameAndId(player.getGameProfile())) >= 4),
+                    *///?} else {
+                    /*(player, uuid, permissionDynamicContexts) -> !permissionTemplate.requiresOpByDefault() || (player != null && bootstrap.getServer().getProfilePermissions(player.getGameProfile()) >= 4),
+                    *///?}
                     dynamicContextKey != null ? new PermissionDynamicContextKey[]{ dynamicContextKey } : new PermissionDynamicContextKey[0]
             );
 
