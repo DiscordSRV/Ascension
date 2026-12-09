@@ -43,7 +43,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 
 public class DiscordSRVNeoForgeBootstrap extends AbstractBootstrap implements DiscordSRVModdedBootstrap {
-    private final static String DEPENDENCIES_RUNTIME = /*$ dependencies_file*/"dependencies/runtimeDownload-26.4-fabric.txt";
+    private final static String DEPENDENCIES_RUNTIME = /*$ dependencies_file*/"dependencies/runtimeDownload-26.4-neoforge.txt";
 
     private final Logger logger;
     private final LifecycleManager lifecycleManager;
@@ -134,8 +134,8 @@ public class DiscordSRVNeoForgeBootstrap extends AbstractBootstrap implements Di
         //? if minecraft: >= 1.21.9 {
         VersionInfo versionInfo = FMLLoader.getCurrent().getVersionInfo();
         //?} else {
-        //VersionInfo versionInfo = FMLLoader.versionInfo();
-        //? }
+        /*VersionInfo versionInfo = FMLLoader.versionInfo();
+        *///? }
 
         return "Minecraft " + versionInfo.mcVersion() + " with NeoForge " + versionInfo.neoForgeVersion();
     }
