@@ -34,6 +34,7 @@ import net.fabricmc.fabric.api.permission.v1.*;
 //? }
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.suggestions.CustomSuggestion;
 import net.minecraft.commands.suggestions.SuggestionProviders;
@@ -77,7 +78,7 @@ public class ModdedCommandHandler implements ICommandHandler {
         //? } else {
 /*//        return new PermissionProviderCheck<>(new PermissionCheck.Require(DiscordSRVNeoForgePermissionAPI.allPermissions.get(permission).node()));
         // Currently, NeoForge doesn't support 26.4 new permission checks.
-        return new PermissionProviderCheck<>(PermissionCheck.AlwaysPass.INSTANCE);
+        return new PermissionProviderCheck<>(permission.requiresOpByDefault() ? CommandPermissionLevels.LEVEL_OWNERS : PermissionCheck.AlwaysPass.INSTANCE);
         *///? }
     }
 
