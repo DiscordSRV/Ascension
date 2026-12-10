@@ -54,9 +54,9 @@ public class ModdedCommandHandler implements ICommandHandler {
         this.discordSRV = discordSRV;
 
         //? if fabric
-        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((_, _, _) -> registerAll());
+        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerAll());
         //? if neoforge
-        //net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent _) -> registerAll());
+        //net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent event) -> registerAll());
     }
 
     //? if minecraft: >=26.4 {

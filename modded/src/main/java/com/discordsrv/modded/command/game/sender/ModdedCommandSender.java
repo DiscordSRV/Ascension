@@ -21,7 +21,6 @@ package com.discordsrv.modded.command.game.sender;
 import com.discordsrv.common.command.game.abstraction.sender.ICommandSender;
 import com.discordsrv.common.permission.game.Permission;
 import com.discordsrv.modded.ModdedDiscordSRV;
-import com.discordsrv.neoforge.DiscordSRVNeoForgePermissionAPI;
 import net.kyori.adventure.audience.Audience;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
