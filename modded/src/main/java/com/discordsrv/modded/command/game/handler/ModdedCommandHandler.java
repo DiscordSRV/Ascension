@@ -43,6 +43,7 @@ import net.minecraft.server.permissions.*;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class ModdedCommandHandler implements ICommandHandler {
