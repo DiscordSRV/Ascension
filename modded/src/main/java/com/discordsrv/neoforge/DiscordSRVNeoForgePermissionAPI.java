@@ -18,6 +18,7 @@
 
 package com.discordsrv.neoforge;
 
+import com.discordsrv.common.permission.game.Permission;
 import com.discordsrv.common.permission.game.PermissionTemplate;
 import com.discordsrv.common.permission.game.Permissions;
 import net.neoforged.bus.api.SubscribeEvent;

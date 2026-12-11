@@ -1,7 +1,7 @@
 plugins {
-    id("dev.kikugie.stonecutter") version "0.10-beta.2"
+    id("dev.kikugie.stonecutter") version "0.10.1"
     id("dev.kikugie.loom-back-compat") version "0.4.2"
-    id("dev.kikugie.fletching-table") version "0.2.0-alpha.9"
+    id("dev.kikugie.fletching-table") version "0.2.0-beta.3"
 }
 apply from: rootProject.file('buildscript/standalone.gradle')
 
@@ -15,6 +15,7 @@ configurations.configureEach {
 def minecraftVersion = project.name.split('-', 2)[0]
 var is1_21_11 = sc.eval(minecraftVersion, ">=1.21.11")
 var is26_1 = sc.eval(minecraftVersion, ">=26.1")
+var is26_4 = sc.eval(minecraftVersion, ">=26.4")
 
 sc.properties.tags(minecraftVersion, "fabric")
 
@@ -137,7 +138,7 @@ tasks.register("runFabric" + minecraftVersion, net.fabricmc.loom.task.prod.Serve
     group = "run fabric"
 
     installerVersion = "1.1.2"
-    loaderVersion = "0.19.5"
+    loaderVersion = "0.20.1"
     minecraftVersion = project.name.split('-', 2)[0]
 
     mods.setFrom is26_1 ? shadowJar.archiveFile : remapJar.archiveFile
@@ -200,6 +201,7 @@ dependencies {
             'fabric-command-api-v2',
             sc.eval(minecraftVersion, "<1.21.9") ? 'fabric-resource-loader-v0' : 'fabric-resource-loader-v1'
     ]
+    if (is26_4) apiModules.add('fabric-permission-api-v1')
     apiModules.forEach {
         modImplementation(fabricApi.module(it, sc.properties.getOrNull("deps.fabric_api")))
     }

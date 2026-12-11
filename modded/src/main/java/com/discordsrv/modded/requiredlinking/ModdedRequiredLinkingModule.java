@@ -25,6 +25,7 @@ import com.discordsrv.common.feature.linking.requirelinking.ServerRequireLinking
 import com.discordsrv.modded.ModdedDiscordSRV;
 import com.discordsrv.modded.player.ModdedPlayer;
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.kyori.adventure.text.Component;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -92,8 +93,9 @@ public class ModdedRequiredLinkingModule extends ServerRequireLinkingModule<Modd
         //? if neoforge {
         /*net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onPlayerJoin);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onPlayerQuit);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onCommand);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.ServerChatEvent event) -> event.setCanceled(event.isCanceled() || !allowChatMessage(event.getPlayer().getUUID())));
+        //? if minecraft: <26.4
+        //net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(this::onCommand);
         *///?}
     }
 
@@ -196,18 +198,33 @@ public class ModdedRequiredLinkingModule extends ServerRequireLinkingModule<Modd
         ci.cancel();
     }
 
-    //? if neoforge {
-    /*private void onCommand(net.neoforged.neoforge.event.CommandEvent event) {
-        onCommandExecute(event.getParseResults(), event.getParseResults().getReader().getString(), new CallbackInfo("NeoForgeCommandEvent", true) {
-            @Override
-            public void cancel() {
-                event.setCanceled(true);
-            }
-        });
-    }
-    *///?}
+    //? if minecraft: >=26.4 {
+    public void onCommandExecute(CommandSourceStack executionContext, String command, CallbackInfo ci) {
+        if (!enabled) return;
 
-    public void onCommandExecute(com.mojang.brigadier.ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
+        ServerPlayer playerEntity = executionContext.getPlayer();
+        if (playerEntity == null || !isFrozen(playerEntity)) {
+            return;
+        }
+
+        IPlayer srvPlayer = discordSRV.playerProvider().player(playerEntity);
+        INSTANCE.checkCommand(srvPlayer, command, () -> INSTANCE.getBlockReason(playerEntity.getGameProfile(), false));
+
+        ci.cancel();
+    }
+    //? } else {
+    /*//? if neoforge {
+    /^private void onCommand(net.neoforged.neoforge.event.CommandEvent event) {
+//        onCommandExecute(event.getParseResults(), event.getParseResults().getReader().getString(), new CallbackInfo("NeoForgeCommandEvent", true) {
+//            @Override
+//            public void cancel() {
+//                event.setCanceled(true);
+//            }
+//        });
+    }
+    ^///?}
+
+    /^public void onCommandExecute(com.mojang.brigadier.ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
         if (!enabled) return;
 
         ServerPlayer playerEntity = parseResults.getContext().getSource().getPlayer();
@@ -220,6 +237,7 @@ public class ModdedRequiredLinkingModule extends ServerRequireLinkingModule<Modd
 
         ci.cancel();
     }
+    ^/*///? }
 
     //
     // Freeze

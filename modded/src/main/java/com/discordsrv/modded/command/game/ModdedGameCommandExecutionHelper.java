@@ -21,6 +21,7 @@ package com.discordsrv.modded.command.game;
 import com.discordsrv.api.task.Task;
 import com.discordsrv.common.command.game.abstraction.GameCommandExecutionHelper;
 import com.discordsrv.modded.ModdedDiscordSRV;
+import com.discordsrv.modded.accessor.CommandDispatcherAccessor;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.ParsedCommandNode;
@@ -41,7 +42,7 @@ public class ModdedGameCommandExecutionHelper implements GameCommandExecutionHel
 
     public ModdedGameCommandExecutionHelper(ModdedDiscordSRV discordSRV) {
         this.discordSRV = discordSRV;
-        this.dispatcher = discordSRV.getServer().getCommands().getDispatcher();
+        this.dispatcher = ((CommandDispatcherAccessor) discordSRV.getServer().getCommands()).discordsrv$getCommandDispatcher();
     }
 
     @Override

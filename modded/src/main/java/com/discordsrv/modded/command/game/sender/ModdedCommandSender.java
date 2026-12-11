@@ -48,11 +48,16 @@ public class ModdedCommandSender implements ICommandSender {
     public boolean hasPermission(Permission permission) {
         int defaultLevel = permission.requiresOpByDefault() ? 4 : 0;
 
-        //? if fabric
-        return me.lucko.fabric.api.permissions.v0.Permissions.check(commandSource, permission.fullPermission(), defaultLevel);
+        //? if fabric {
+        //? if minecraft: >=26.4 {
+        return me.lucko.fabric.api.permissions.v0.Permissions.check(commandSource, permission.fullPermission(), net.minecraft.server.permissions.PermissionLevel.byId(defaultLevel));
+        //? } else {
+        /*return me.lucko.fabric.api.permissions.v0.Permissions.check(commandSource, permission.fullPermission(), defaultLevel);
+        *///? }
 
-        //? if neoforge {
-        /*if (commandSource.getPlayer() != null) {
+        //? } else {
+        /*//? if neoforge {
+        /^if (commandSource.getPlayer() != null) {
             com.discordsrv.neoforge.DiscordSRVNeoForgePermissionAPI.NeoForgePermission neoforgePermission = com.discordsrv.neoforge.DiscordSRVNeoForgePermissionAPI.permissionNodes.get(permission.template());
             if (permission instanceof Permission.Parameterized parameterizedPermission) {
                 net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext<String> context = neoforgePermission.dynamicContextKey().createContext(parameterizedPermission.parameter());
@@ -67,7 +72,9 @@ public class ModdedCommandSender implements ICommandSender {
             /^return commandSource.hasPermission(defaultLevel);
             ^///?}
         }
-        *///?}
+        
+        ^///? }
+        *///? }
     }
 
     @Override
