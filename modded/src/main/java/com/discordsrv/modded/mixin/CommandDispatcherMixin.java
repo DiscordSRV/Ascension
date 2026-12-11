@@ -45,13 +45,17 @@ public class CommandDispatcherMixin implements CommandDispatcherAccessor {
     public void discordsrv$updateCommandTree() {
         ((CommandAccess) (Object) this).discordSrv$setParseBox(ParseBox.fromFullTree(discordsrv$getCommandDispatcher()));
         ((CommandAccess) (Object) this).discordSrv$setSuggestionBox(SuggestionBox.fromFullTree(discordsrv$getCommandDispatcher()));
-
     }
 
     //? } else {
     /*@Override
     public CommandDispatcher<CommandSourceStack> discordsrv$getCommandDispatcher() {
         return ((Commands) (Object) this).getDispatcher();
+    }
+
+    @Override
+    public void discordsrv$updateCommandTree() {
+        // No need to update the command tree for versions below 26.4.
     }
     *///? }
 }
