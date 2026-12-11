@@ -70,7 +70,7 @@ dependencyResolutionManagement {
             plugin('idea-ext', 'org.jetbrains.gradle.plugin.idea-ext').version('1.1.7')
 
             // Run platforms
-            version('runtask', '2.3.1')
+            version('runtask', '3.1.0')
             plugin('run-paper', 'xyz.jpenilla.run-paper').versionRef('runtask')
             plugin('run-velocity', 'xyz.jpenilla.run-velocity').versionRef('runtask')
             plugin('run-waterfall', 'xyz.jpenilla.run-waterfall').versionRef('runtask')
@@ -82,7 +82,7 @@ dependencyResolutionManagement {
 
             // Paper
             library('paperapi-minimum', 'com.destroystokyo.paper', 'paper-api').version('1.16.5-R0.1-SNAPSHOT')
-            library('paperapi-latest', 'io.papermc.paper', 'paper-api').version('26.3.build.3-alpha')
+            library('paperapi-latest', 'io.papermc.paper', 'paper-api').version('26.4.build.61-alpha')
             library('folia', 'dev.folia', 'folia-api').version('26.2.build.7-beta')
 
             // Bungee
@@ -158,7 +158,7 @@ dependencyResolutionManagement {
 
             // Brigadier & Commodore
             library('brigadier', 'com.mojang', 'brigadier').version('1.0.18')
-            library('commodore', 'me.lucko', 'commodore').version('2.2')
+            library('commodore', 'me.lucko', 'commodore').version('2.3')
 
             // Integrations
             library('luckperms', 'net.luckperms', 'api').version('5.4')
