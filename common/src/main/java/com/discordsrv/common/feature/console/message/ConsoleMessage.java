@@ -68,8 +68,9 @@ public class ConsoleMessage {
     private String plain;
     private final DiscordSRV discordSRV;
 
-    public ConsoleMessage(DiscordSRV discordSRV, String input) {
+    public ConsoleMessage(DiscordSRV discordSRV, String input, TextColor defaultColor) {
         this.discordSRV = discordSRV;
+        builder.color(defaultColor);
         parse(input);
     }
 
@@ -84,11 +85,7 @@ public class ConsoleMessage {
     }
 
     public String asAnsi() {
-        return asAnsi(null);
-    }
-
-    public String asAnsi(TextColor defaultColor) {
-        return discordSRV.componentFactory().ansiSerializer().serialize(component().color(defaultColor)) + (ANSI_ESCAPE + "[0m");
+        return discordSRV.componentFactory().ansiSerializer().serialize(component()) + (ANSI_ESCAPE + "[0m");
     }
 
     public String asPlain() {
