@@ -60,14 +60,21 @@ public final class SendableDiscordMessageUtil {
             }
         }
 
-        List<MessageEmbed> embeds = new ArrayList<>();
-        for (DiscordMessageEmbed embed : message.getEmbeds()) {
-            embeds.add(embed.toJDA());
-        }
-
         List<FileUpload> uploads = new ArrayList<>();
         for (Map.Entry<InputStream, String> attachment : message.getAttachments().entrySet()) {
             uploads.add(FileUpload.fromData(attachment.getKey(), attachment.getValue()));
+        }
+
+        builder = (T) builder
+                .setAllowedMentions(allowedTypes)
+                .setSuppressEmbeds(message.isSuppressedEmbeds())
+                .setFiles(uploads);
+
+        if (message.usesV2Components()) return builder;
+
+        List<MessageEmbed> embeds = new ArrayList<>();
+        for (DiscordMessageEmbed embed : message.getEmbeds()) {
+            embeds.add(embed.toJDA());
         }
 
         if (!allowedUsers.isEmpty()) {
@@ -79,10 +86,14 @@ public final class SendableDiscordMessageUtil {
 
         return (T) builder
                 .setContent(message.getContent())
-                .setEmbeds(embeds)
-                .setAllowedMentions(allowedTypes)
-                .setSuppressEmbeds(message.isSuppressedEmbeds())
-                .setFiles(uploads);
+                .setEmbeds(embeds);
+    }
+
+    private static List<MessageTopLevelComponent> containers(SendableDiscordMessage message) {
+        return message.getContainers().stream()
+                .map(JDAEntity::asJDA)
+                .map(entity -> (MessageTopLevelComponent) entity)
+                .collect(Collectors.toList());
     }
 
     private static List<MessageTopLevelComponent> components(SendableDiscordMessage message) {
@@ -93,15 +104,23 @@ public final class SendableDiscordMessageUtil {
     }
 
     public static MessageCreateData toJDASend(@NotNull SendableDiscordMessage message) {
+        List<MessageTopLevelComponent> components = components(message);
+        if (message.usesV2Components()) components.addAll(containers(message));
+
         return jdaBuilder(message, new MessageCreateBuilder())
-                .addComponents(components(message))
+                .useComponentsV2(message.usesV2Components())
+                .addComponents(components)
                 .setSuppressedNotifications(message.isSuppressedNotifications())
                 .build();
     }
 
     public static MessageEditData toJDAEdit(@NotNull SendableDiscordMessage message) {
+        List<MessageTopLevelComponent> components = components(message);
+        if (message.usesV2Components()) components.addAll(containers(message));
+
         return jdaBuilder(message, new MessageEditBuilder())
-                .setComponents(components(message))
+                .useComponentsV2(message.usesV2Components())
+                .setComponents(components)
                 .build();
     }
 }

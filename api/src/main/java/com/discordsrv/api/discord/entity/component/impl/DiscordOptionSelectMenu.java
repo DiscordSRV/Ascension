@@ -21,11 +21,11 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.impl;
+package com.discordsrv.api.discord.entity.component.impl;
 
 import com.discordsrv.api.discord.entity.JDAEntity;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
-import com.discordsrv.api.discord.entity.interaction.component.component.ActionRowComponent;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.api.ActionRowComponent;
 import net.dv8tion.jda.api.components.selections.SelectOption;
 import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import org.jetbrains.annotations.CheckReturnValue;

@@ -21,15 +21,15 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.impl;
+package com.discordsrv.api.discord.entity.component.impl;
 
 import com.discordsrv.api.discord.entity.DiscordUser;
 import com.discordsrv.api.discord.entity.JDAEntity;
 import com.discordsrv.api.discord.entity.channel.DiscordChannel;
 import com.discordsrv.api.discord.entity.channel.DiscordChannelType;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.api.ActionRowComponent;
 import com.discordsrv.api.discord.entity.guild.DiscordRole;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
-import com.discordsrv.api.discord.entity.interaction.component.component.ActionRowComponent;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
 import net.dv8tion.jda.internal.utils.tuple.Pair;
 import org.jetbrains.annotations.CheckReturnValue;

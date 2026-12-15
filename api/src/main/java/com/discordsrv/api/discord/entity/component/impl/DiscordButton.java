@@ -21,16 +21,19 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.impl;
+package com.discordsrv.api.discord.entity.component.impl;
 
 import com.discordsrv.api.discord.entity.JDAEntity;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.api.ActionRowComponent;
+import com.discordsrv.api.discord.entity.component.api.ComponentFormatter;
+import com.discordsrv.api.discord.entity.component.api.SectionAccessoryComponent;
 import com.discordsrv.api.discord.entity.guild.DiscordCustomEmoji;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
-import com.discordsrv.api.discord.entity.interaction.component.component.ActionRowComponent;
 import com.discordsrv.api.events.discord.interaction.component.DiscordButtonInteractionEvent;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
+import net.dv8tion.jda.api.entities.emoji.UnicodeEmoji;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -40,10 +43,16 @@ import java.util.UUID;
 /**
  * A Discord button.
  * @see #builder(ComponentIdentifier, Style)
+ * @see #customIdBuilder(String, Style)
  * @see #urlBuilder(String)
  * @see DiscordButtonInteractionEvent
  */
-public class DiscordButton implements ActionRowComponent<Button> {
+public class DiscordButton implements ActionRowComponent<Button>, SectionAccessoryComponent<Button> {
+
+    /**
+     * The maximum length of a button id, as defined by Discord.
+     */
+    public static final int ID_MAX_LENGTH = Button.ID_MAX_LENGTH;
 
     /**
      * Creates a new Button builder.
@@ -55,6 +64,33 @@ public class DiscordButton implements ActionRowComponent<Button> {
     @NotNull
     public static Builder builder(@NotNull ComponentIdentifier id, @NotNull DiscordButton.Style style) {
         return new Builder(id.getDiscordIdentifier(), style);
+    }
+
+    /**
+     * Creates a new Button builder with a custom id, which is not required to be a {@link ComponentIdentifier}.
+     * The id is formatted with placeholders when the message is formatted.
+     *
+     * <p>DiscordSRV will only fire a {@link DiscordButtonInteractionEvent} for ids that were created from a
+     * {@link ComponentIdentifier}, this is meant for integrating with other bots running on the same token.</p>
+     *
+     * @param customId the custom id of this button (1-{@value #ID_MAX_LENGTH} characters)
+     * @param style the style of the button, may not be {@link Style#LINK} (see {@link #urlBuilder(String)})
+     * @return a new button builder
+     * @throws IllegalArgumentException if the id is empty or too long, or if the style is {@link Style#LINK}
+     */
+    @NotNull
+    public static Builder customIdBuilder(@NotNull String customId, @NotNull DiscordButton.Style style) {
+        if (style == Style.LINK) {
+            throw new IllegalArgumentException("Link buttons don't have an id");
+        }
+        if (!isValidId(customId)) {
+            throw new IllegalArgumentException("The id must be 1-" + ID_MAX_LENGTH + " characters long");
+        }
+        return new Builder(customId, style);
+    }
+
+    private static boolean isValidId(String id) {
+        return id != null && !id.isEmpty() && id.length() <= ID_MAX_LENGTH;
     }
 
     /**
@@ -95,6 +131,11 @@ public class DiscordButton implements ActionRowComponent<Button> {
     }
 
     @Nullable
+    public String getId() {
+        return buttonStyle != Style.LINK ? idOrUrl : null;
+    }
+
+    @Nullable
     public String getUrl() {
         return buttonStyle == Style.LINK ? idOrUrl : null;
     }
@@ -111,6 +152,35 @@ public class DiscordButton implements ActionRowComponent<Button> {
 
     public boolean isDisabled() {
         return disabled;
+    }
+
+    @Override
+    @NotNull
+    public DiscordButton format(@NotNull ComponentFormatter formatter) {
+        Builder buttonBuilder;
+        if (buttonStyle == Style.LINK) {
+            String formattedUrl = formatter.formatPlain(getUrl());
+            if (formattedUrl == null) {
+                return this;
+            }
+            buttonBuilder = urlBuilder(formattedUrl);
+        } else {
+            String id = getId();
+            if (id == null) {
+                return this;
+            }
+
+            // Fall back to the unformatted id if formatting results in an empty or too long id
+            String formattedId = formatter.formatPlain(id);
+            buttonBuilder = customIdBuilder(isValidId(formattedId) ? formattedId : id, buttonStyle);
+        }
+
+        buttonBuilder = buttonBuilder.setLabel(formatter.formatPlain(label))
+                .setDisabled(disabled);
+        if (emoji instanceof UnicodeEmoji) {
+            buttonBuilder = buttonBuilder.setEmoji(emoji.getName());
+        }
+        return buttonBuilder.build();
     }
 
     @Override

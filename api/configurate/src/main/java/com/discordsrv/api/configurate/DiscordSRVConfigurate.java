@@ -24,10 +24,8 @@
 package com.discordsrv.api.configurate;
 
 import com.discordsrv.api.color.Color;
-import com.discordsrv.api.configurate.serializer.ColorSerializer;
-import com.discordsrv.api.configurate.serializer.DiscordMessageEmbedSerializer;
-import com.discordsrv.api.configurate.serializer.SendableDiscordMessageSerializer;
-import com.discordsrv.api.configurate.serializer.SendableDiscordMessageTemplateSerializer;
+import com.discordsrv.api.configurate.serializer.*;
+import com.discordsrv.api.discord.entity.component.impl.*;
 import com.discordsrv.api.discord.entity.message.DiscordMessageEmbed;
 import com.discordsrv.api.discord.entity.message.SendableDiscordMessage;
 import com.discordsrv.api.discord.entity.message.SendableDiscordMessageTemplate;
@@ -48,6 +46,13 @@ public class DiscordSRVConfigurate {
             .register(Color.class, new ColorSerializer())
             .register(DiscordMessageEmbed.Builder.class, new DiscordMessageEmbedSerializer())
             .register(DiscordMessageEmbed.Field.class, new DiscordMessageEmbedSerializer.FieldSerializer())
+            .register(DiscordMessageContainer.class, new DiscordMessageContainerSerializer())
+            .register(DiscordTextDisplay.class, new DiscordMessageContainerSerializer.TextDisplaySerializer())
+            .register(DiscordMediaGallery.class, new DiscordMessageContainerSerializer.MediaGallerySerializer())
+            .register(DiscordSeparator.class, new DiscordMessageContainerSerializer.SeparatorSerializer())
+            .register(DiscordButton.class, new DiscordMessageContainerSerializer.ButtonSerializer())
+            .register(DiscordThumbnail.class, new DiscordMessageContainerSerializer.ThumbnailSerializer())
+            .register(DiscordSection.class, new DiscordMessageContainerSerializer.SectionSerializer())
             .register(SendableDiscordMessage.Builder.class, new SendableDiscordMessageSerializer(false))
             .register(SendableDiscordMessageTemplate.class, new SendableDiscordMessageTemplateSerializer())
             .build();

@@ -20,10 +20,10 @@ package com.discordsrv.common.command.discord.modal;
 
 import com.discordsrv.api.discord.entity.DiscordUser;
 import com.discordsrv.api.discord.entity.interaction.DiscordInteractionHook;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
-import com.discordsrv.api.discord.entity.interaction.component.impl.DiscordLabel;
-import com.discordsrv.api.discord.entity.interaction.component.impl.DiscordModal;
-import com.discordsrv.api.discord.entity.interaction.component.impl.DiscordTextInput;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.impl.DiscordLabel;
+import com.discordsrv.api.discord.entity.component.impl.DiscordModal;
+import com.discordsrv.api.discord.entity.component.impl.DiscordTextInput;
 import com.discordsrv.api.discord.entity.message.SendableDiscordMessage;
 import com.discordsrv.api.events.discord.interaction.DiscordModalInteractionEvent;
 import com.discordsrv.api.task.Task;

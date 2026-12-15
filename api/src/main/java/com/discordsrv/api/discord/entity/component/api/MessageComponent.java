@@ -21,13 +21,19 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.component;
+package com.discordsrv.api.discord.entity.component.api;
 
 import com.discordsrv.api.discord.entity.JDAEntity;
-import net.dv8tion.jda.api.components.label.LabelChildComponent;
+import net.dv8tion.jda.api.components.MessageTopLevelComponent;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 @ApiStatus.NonExtendable
 @ApiStatus.Internal
-public interface LabelComponent<T extends LabelChildComponent> extends JDAEntity<T> {
+public interface MessageComponent<T extends MessageTopLevelComponent> extends JDAEntity<T> {
+
+    @NotNull
+    default MessageComponent<T> format(@NotNull ComponentFormatter formatter) {
+        return this;
+    }
 }

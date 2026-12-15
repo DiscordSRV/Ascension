@@ -21,13 +21,18 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.component;
+package com.discordsrv.api.discord.entity.component.api;
 
 import com.discordsrv.api.discord.entity.JDAEntity;
-import net.dv8tion.jda.api.components.ModalTopLevelComponent;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 @ApiStatus.NonExtendable
 @ApiStatus.Internal
-public interface ModalComponent<T extends ModalTopLevelComponent> extends JDAEntity<T> {
+public interface SectionAccessoryComponent<T extends net.dv8tion.jda.api.components.section.SectionAccessoryComponent> extends JDAEntity<T> {
+
+    @NotNull
+    default SectionAccessoryComponent<T> format(@NotNull ComponentFormatter formatter) {
+        return this;
+    }
 }

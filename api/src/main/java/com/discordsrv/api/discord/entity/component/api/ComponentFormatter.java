@@ -21,13 +21,23 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.component;
+package com.discordsrv.api.discord.entity.component.api;
 
-import com.discordsrv.api.discord.entity.JDAEntity;
-import net.dv8tion.jda.api.components.MessageTopLevelComponent;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
-@ApiStatus.NonExtendable
+/**
+ * Formats placeholder strings inside Discord message embeds and components.
+ */
 @ApiStatus.Internal
-public interface MessageComponent<T extends MessageTopLevelComponent> extends JDAEntity<T> {
+public interface ComponentFormatter {
+
+    @Nullable
+    String formatPlain(@Nullable String input);
+
+    @Nullable
+    String formatMarkdown(@Nullable String input);
+
+    @Nullable
+    String formatUrl(@Nullable String input);
 }

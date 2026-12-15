@@ -19,7 +19,7 @@
 package com.discordsrv.common.command.discord.commands.subcommand;
 
 import com.discordsrv.api.discord.entity.interaction.command.DiscordCommand;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
 import com.discordsrv.api.events.discord.interaction.command.DiscordChatInputInteractionEvent;
 import com.discordsrv.common.DiscordSRV;
 import com.discordsrv.common.command.discord.modal.LinkModalDiscordCommand;

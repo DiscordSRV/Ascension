@@ -24,12 +24,15 @@
 package com.discordsrv.api.discord.entity.message;
 
 import com.discordsrv.api.color.Color;
+import com.discordsrv.api.discord.entity.component.api.ComponentFormatter;
+import com.discordsrv.api.placeholder.format.PlainPlaceholderFormat;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -187,6 +190,88 @@ public class DiscordMessageEmbed {
     }
 
     @NotNull
+    public DiscordMessageEmbed format(@NotNull ComponentFormatter formatter) {
+        Builder embedBuilder = toBuilder();
+
+        Color color = embedBuilder.getColor();
+        String formattedColorHex = formatter.formatPlain(embedBuilder.getUnformattedColor());
+        try {
+            color = new Color(formattedColorHex);
+        } catch (Throwable ignored) {}
+        embedBuilder.setColor(color);
+
+        embedBuilder.setAuthor(
+                cutToLength(
+                        formatter.formatPlain(embedBuilder.getAuthorName()),
+                        MessageEmbed.AUTHOR_MAX_LENGTH
+                ),
+                formatter.formatUrl(embedBuilder.getAuthorUrl()),
+                formatter.formatUrl(embedBuilder.getAuthorImageUrl())
+        );
+
+        embedBuilder.setTitle(
+                cutToLength(
+                        formatter.formatPlain(embedBuilder.getTitle()),
+                        MessageEmbed.TITLE_MAX_LENGTH
+                ),
+                formatter.formatUrl(embedBuilder.getTitleUrl())
+        );
+
+        embedBuilder.setThumbnailUrl(formatter.formatUrl(embedBuilder.getThumbnailUrl()));
+        embedBuilder.setImageUrl(formatter.formatUrl(embedBuilder.getImageUrl()));
+
+        embedBuilder.setFooter(
+                cutToLength(
+                        formatter.formatPlain(embedBuilder.getFooter()),
+                        MessageEmbed.TEXT_MAX_LENGTH
+                ),
+                formatter.formatPlain(embedBuilder.getFooterImageUrl())
+        );
+
+        embedBuilder.setTimestamp(
+                parseTimestamp(formatter.formatPlain(embedBuilder.getUnformattedTimestamp()))
+        );
+
+        PlainPlaceholderFormat.with(PlainPlaceholderFormat.Formatting.DISCORD_MARKDOWN, () -> embedBuilder.setDescription(
+                cutToLength(
+                        formatter.formatMarkdown(embedBuilder.getDescription()),
+                        MessageEmbed.DESCRIPTION_MAX_LENGTH
+                )
+        ));
+
+        List<Field> currentFields = new ArrayList<>(embedBuilder.getFields());
+        embedBuilder.getFields().clear();
+
+        PlainPlaceholderFormat.with(PlainPlaceholderFormat.Formatting.DISCORD_MARKDOWN, () -> {
+            for (Field field : currentFields) {
+                Field formattedField = field.format(formatter);
+                embedBuilder.addField(formattedField.getTitle(), formattedField.getValue(), formattedField.isInline());
+            }
+        });
+
+        return embedBuilder.build();
+    }
+
+    private static String cutToLength(String input, int maxLength) {
+        if (input == null) {
+            return null;
+        }
+        return input.length() > maxLength ? input.substring(0, maxLength) : input;
+    }
+
+    private static OffsetDateTime parseTimestamp(String timestamp) {
+        try {
+            return OffsetDateTime.parse(timestamp);
+        } catch (Throwable ignored) {
+            try {
+                return ZonedDateTime.parse(timestamp).toOffsetDateTime();
+            } catch (Throwable ignoredAgain) {
+                return null;
+            }
+        }
+    }
+
+    @NotNull
     public MessageEmbed toJDA() {
         checkUrl(authorUrl);
         checkUrl(authorImageUrl);
@@ -244,6 +329,15 @@ public class DiscordMessageEmbed {
 
         public boolean isInline() {
             return inline;
+        }
+
+        @NotNull
+        public Field format(@NotNull ComponentFormatter formatter) {
+            return new Field(
+                    cutToLength(formatter.formatPlain(title), MessageEmbed.TITLE_MAX_LENGTH),
+                    cutToLength(formatter.formatPlain(value), MessageEmbed.VALUE_MAX_LENGTH),
+                    inline
+            );
         }
     }
 
