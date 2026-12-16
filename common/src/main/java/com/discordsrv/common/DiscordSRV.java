@@ -59,8 +59,6 @@ import com.discordsrv.common.helper.TemporaryLocalData;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import dev.faststats.FastStatsContext;
-import dev.faststats.SimpleContext;
-import dev.faststats.Token;
 import okhttp3.OkHttpClient;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -90,7 +88,7 @@ public interface DiscordSRV extends com.discordsrv.api.DiscordSRV {
     @NotNull AbstractPlayerProvider<? extends IPlayer, ? extends DiscordSRV> playerProvider();
 
     // Metrics
-    FastStatsContext.Builder metricsFactory(@Token String token);
+    FastStatsContext.Builder metricsFactory();
 
     // DiscordSRVApi
     @Override

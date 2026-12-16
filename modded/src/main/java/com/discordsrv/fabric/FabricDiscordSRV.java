@@ -37,7 +37,7 @@ public class FabricDiscordSRV extends ModdedDiscordSRV {
     }
 
     @Override
-    public FastStatsContext.Builder metricsFactory(String token) {
-        return FastStatsFabric.builder("discordsrv").token(token);
+    public FastStatsContext.Builder metricsFactory() {
+        return FastStatsFabric.builder("discordsrv");
     }
 }

@@ -217,8 +217,8 @@ public class MockDiscordSRV extends AbstractDiscordSRV<IBootstrap, MainConfig, C
     }
 
     @Override
-    public FastStatsContext.Builder metricsFactory(String token) {
-        return new SimpleContext.Builder(token);
+    public FastStatsContext.Builder metricsFactory() {
+        return new SimpleContext.Builder("DiscordSRVAscensionMock");
     }
 
     @Override

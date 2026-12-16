@@ -55,6 +55,17 @@ public class ConnectionConfig implements Config {
 
     public UpdateConfig update = new UpdateConfig();
 
+    @Comment("""
+            This section contains configuration options for sending anonymous metrics to FastStats at %1
+            We collect anonymous data about your server and plugin/mod usage to help us improve DiscordSRV and make better decisions about future development.
+            There's also an optional error tracking feature that will send us crash reports and stack traces to help us fix bugs faster.
+
+            FastStats' privacy policy and terms of service can be found at %2 and %3 respectively.""")
+    @Constants.Comment({
+            "https://faststats.dev/project/discordsrv-ascension/dashboards/discordsrv-metrics",
+            "https://faststats.dev/privacy",
+            "https://faststats.dev/tos"
+    })
     public MetricsConfig metrics = new MetricsConfig();
 
     @Comment("Configuration options for the http proxy to use for all HTTP and WS connections. SOCKS is not supported")

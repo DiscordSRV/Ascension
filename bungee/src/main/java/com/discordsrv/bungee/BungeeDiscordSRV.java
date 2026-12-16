@@ -97,8 +97,8 @@ public class BungeeDiscordSRV extends AbstractDiscordSRV<DiscordSRVBungeeBootstr
     }
 
     @Override
-    public FastStatsContext.Builder metricsFactory(String token) {
-        return FastStatsBungee.builder(plugin()).token(token);
+    public FastStatsContext.Builder metricsFactory() {
+        return FastStatsBungee.builder(plugin());
     }
 
     @Override

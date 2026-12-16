@@ -29,7 +29,7 @@ public class NeoForgeDiscordSRV extends ModdedDiscordSRV {
     }
 
     @Override
-    public FastStatsContext.Builder metricsFactory(String token) {
-        return FastStatsNeoForge.builder("discordsrv").token(token);
+    public FastStatsContext.Builder metricsFactory() {
+        return FastStatsNeoForge.builder("discordsrv");
     }
 }

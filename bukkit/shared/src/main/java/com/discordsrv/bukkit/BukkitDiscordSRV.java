@@ -31,7 +31,6 @@ import com.discordsrv.common.config.connection.ConnectionConfig;
 import com.discordsrv.common.config.messages.MessagesConfig;
 import com.discordsrv.common.core.debug.data.OnlineMode;
 import dev.faststats.FastStatsContext;
-import dev.faststats.Token;
 import dev.faststats.bukkit.FastStatsBukkit;
 import org.bukkit.Server;
 import org.bukkit.plugin.ServicePriority;
@@ -139,8 +138,8 @@ public abstract class BukkitDiscordSRV extends AbstractDiscordSRV<IBukkitBootstr
     }
 
     @Override
-    public FastStatsContext.Builder metricsFactory(@Token String token) {
-        return FastStatsBukkit.builder(plugin()).token(token);
+    public FastStatsContext.Builder metricsFactory() {
+        return FastStatsBukkit.builder(plugin());
     }
 
     @Override

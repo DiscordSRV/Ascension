@@ -37,8 +37,10 @@ import java.util.Map;
 public class FastStatsMetrics {
 
     public static final ErrorTracker ERROR_TRACKER = ErrorTracker.contextAware()
-        .addExclusionRule((thread, error) -> Arrays.stream(error.getStackTrace())
-            .noneMatch(e -> e.getClassName().startsWith("com.discordsrv")));
+            .addExclusionRule((thread, error) -> Arrays.stream(error.getStackTrace()).noneMatch(e -> e.getClassName().startsWith("com.discordsrv")))
+            .ignoreError(ClassNotFoundException.class, "Integration likely not installed or using wrong version")
+            .ignoreError(LinkageError.class, "Integration likely not installed or using wrong version");
+
 
     @Token
     public static final String TOKEN = "49de091d39064cdba8d756cd958ca2fd";
@@ -78,11 +80,7 @@ public class FastStatsMetrics {
                     }));
                     factory.addMetric(Metric.string("account_linking_provider", () -> {
                         var linkProvider = discordSRV.linkProvider();
-                        return switch (discordSRV.config().linkedAccounts.provider) {
-                            case AUTO -> linkProvider != null ? linkProvider.usesLocalLinking() ? "minecraftauth" : "storage" : "disabled";
-                            case MINECRAFTAUTH -> discordSRV.connectionConfig().minecraftAuth.allow ? "minecraftauth" : "disabled";
-                            case STORAGE -> "storage";
-                        };
+                        return linkProvider != null ? linkProvider.getClass().getSimpleName() : "disabled"; 
                     }));
 
                     factory.addMetric(Metric.booleanMap("features", () -> {
