@@ -21,13 +21,19 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.component;
+package com.discordsrv.api.discord.entity.component.api;
 
 import com.discordsrv.api.discord.entity.JDAEntity;
-import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponent;
+import net.dv8tion.jda.api.components.ModalTopLevelComponent;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 @ApiStatus.NonExtendable
 @ApiStatus.Internal
-public interface ActionRowComponent<T extends ActionRowChildComponent> extends JDAEntity<T> {
+public interface ModalComponent<T extends ModalTopLevelComponent> extends JDAEntity<T> {
+
+    @NotNull
+    default ModalComponent<T> format(@NotNull ComponentFormatter formatter) {
+        return this;
+    }
 }

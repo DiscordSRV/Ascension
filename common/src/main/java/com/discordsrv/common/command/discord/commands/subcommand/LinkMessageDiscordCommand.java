@@ -19,15 +19,14 @@
 package com.discordsrv.common.command.discord.commands.subcommand;
 
 import com.discordsrv.api.discord.entity.interaction.command.DiscordCommand;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
-import com.discordsrv.api.discord.entity.interaction.component.impl.DiscordButton;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.impl.DiscordButton;
 import com.discordsrv.api.eventbus.Subscribe;
 import com.discordsrv.api.events.discord.interaction.command.DiscordChatInputInteractionEvent;
 import com.discordsrv.api.events.discord.interaction.component.DiscordButtonInteractionEvent;
 import com.discordsrv.common.DiscordSRV;
 import com.discordsrv.common.command.discord.modal.LinkModalDiscordCommand;
 
-import java.util.List;
 import java.util.function.Consumer;
 
 public class LinkMessageDiscordCommand implements Consumer<DiscordChatInputInteractionEvent> {

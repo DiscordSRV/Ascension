@@ -25,7 +25,7 @@ package com.discordsrv.api.discord.entity.interaction.command;
 
 import com.discordsrv.api.discord.entity.DiscordPermission;
 import com.discordsrv.api.discord.entity.JDAEntity;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
 import com.discordsrv.api.events.discord.interaction.command.AbstractCommandInteractionEvent;
 import com.discordsrv.api.events.discord.interaction.command.DiscordChatInputInteractionEvent;
 import com.discordsrv.api.events.discord.interaction.command.DiscordMessageContextInteractionEvent;

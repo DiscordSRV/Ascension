@@ -23,6 +23,7 @@
 
 package com.discordsrv.api.configurate.serializer;
 
+import com.discordsrv.api.discord.entity.component.impl.DiscordMessageContainer;
 import com.discordsrv.api.discord.entity.message.AllowedMention;
 import com.discordsrv.api.discord.entity.message.DiscordMessageEmbed;
 import com.discordsrv.api.discord.entity.message.SendableDiscordMessage;
@@ -81,13 +82,6 @@ public class SendableDiscordMessageSerializer implements TypeSerializer<Sendable
                 /* v1 */ "Content",
                 /* Discord API */ "content"
         ).getString());
-
-        DiscordMessageEmbed.Builder singleEmbed = resolveNode(node, "embed", /* v1 */ "Embed").get(DiscordMessageEmbed.Builder.class);
-        List<DiscordMessageEmbed.Builder> embedList = singleEmbed != null ? Collections.singletonList(singleEmbed) : Collections.emptyList();
-
-        for (DiscordMessageEmbed.Builder embed : resolveNode(node, "embeds", /* Discord API */ "embeds").getList(DiscordMessageEmbed.Builder.class, embedList)) {
-            builder.addEmbed(embed.build());
-        }
 
         List<AllowedMention> allowedMentions = new ArrayList<>();
         ConfigurationNode allowedMentionsNode = resolveNode(node, "allowed-mentions");
@@ -150,6 +144,20 @@ public class SendableDiscordMessageSerializer implements TypeSerializer<Sendable
 
         builder.setAllowedMentions(allowedMentions);
 
+        boolean usesV2Components = resolveNode(node, "uses-v2-components").getBoolean(false);
+        if (usesV2Components || !resolveNode(node, "containers").virtual()) {
+            builder.setUsesV2Components(true);
+            builder.setContainers(resolveNode(node, "containers").getList(DiscordMessageContainer.class, Collections.emptyList()));
+            return builder;
+        }
+
+        DiscordMessageEmbed.Builder singleEmbed = resolveNode(node, "embed", /* v1 */ "Embed").get(DiscordMessageEmbed.Builder.class);
+        List<DiscordMessageEmbed.Builder> embedList = singleEmbed != null ? Collections.singletonList(singleEmbed) : Collections.emptyList();
+
+        for (DiscordMessageEmbed.Builder embed : resolveNode(node, "embeds", /* Discord API */ "embeds").getList(DiscordMessageEmbed.Builder.class, embedList)) {
+            builder.addEmbed(embed.build());
+        }
+
         return builder;
     }
 
@@ -162,6 +170,12 @@ public class SendableDiscordMessageSerializer implements TypeSerializer<Sendable
         }
         if (GENERATING_DEFAULT_CONFIG.get()) {
             node.raw(obj);
+            return;
+        }
+
+        if (obj.usesV2Components()) {
+            resolveNode(node, "uses-v2-components").set(true);
+            resolveNode(node, "containers").setList(DiscordMessageContainer.class, obj.getContainers());
             return;
         }
 

@@ -21,11 +21,11 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.impl;
+package com.discordsrv.api.discord.entity.component.impl;
 
 import com.discordsrv.api.discord.entity.JDAEntity;
-import com.discordsrv.api.discord.entity.interaction.component.ComponentIdentifier;
-import com.discordsrv.api.discord.entity.interaction.component.component.ModalComponent;
+import com.discordsrv.api.discord.entity.component.ComponentIdentifier;
+import com.discordsrv.api.discord.entity.component.api.ModalComponent;
 import com.discordsrv.api.events.discord.interaction.DiscordModalInteractionEvent;
 import net.dv8tion.jda.api.components.ModalTopLevelComponent;
 import net.dv8tion.jda.api.modals.Modal;

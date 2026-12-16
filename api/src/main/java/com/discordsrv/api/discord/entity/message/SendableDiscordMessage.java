@@ -25,8 +25,9 @@ package com.discordsrv.api.discord.entity.message;
 
 import com.discordsrv.api.DiscordSRV;
 import com.discordsrv.api.component.GameTextBuilder;
-import com.discordsrv.api.discord.entity.interaction.component.component.ActionRowComponent;
-import com.discordsrv.api.discord.entity.interaction.component.component.MessageComponent;
+import com.discordsrv.api.discord.entity.component.api.ActionRowComponent;
+import com.discordsrv.api.discord.entity.component.api.MessageComponent;
+import com.discordsrv.api.discord.entity.component.impl.DiscordMessageContainer;
 import com.discordsrv.api.discord.entity.message.impl.SendableDiscordMessageImpl;
 import com.discordsrv.api.placeholder.PlaceholderService;
 import com.discordsrv.api.placeholder.provider.SinglePlaceholder;
@@ -57,6 +58,13 @@ public interface SendableDiscordMessage {
     }
 
     /**
+     * Whether this message uses v2 components or not.
+     * If true, this message will not be able to send content, embeds, polls or stickers, and will not support voice messages or previewing files.
+     * @return true if this message uses v2 components, false otherwise
+     */
+    boolean usesV2Components();
+
+    /**
      * The raw content of the message.
      * @return the unmodified content of the message
      */
@@ -67,7 +75,7 @@ public interface SendableDiscordMessage {
      * Gets the embeds of the message.
      * @return the unmodifiable list of embeds in this message
      */
-    @NotNull
+    @Nullable
     @Unmodifiable
     List<DiscordMessageEmbed> getEmbeds();
 
@@ -75,16 +83,24 @@ public interface SendableDiscordMessage {
      * Gets the action rows.
      * @return an unmodifiable list of action rows in this message
      */
-    @NotNull
+    @Nullable
     @Unmodifiable
     @ApiStatus.Internal
     List<MessageComponent<?>> getComponents();
 
     /**
+     * Gets the containers of the message.
+     * @return the unmodifiable list of containers in this message
+     */
+    @Nullable
+    @Unmodifiable
+    List<DiscordMessageContainer> getContainers();
+
+    /**
      * Gets the allowed mentions of the message.
      * @return the unmodifiable list of allowed mentions in this message
      */
-    @NotNull
+    @Nullable
     @Unmodifiable
     Set<AllowedMention> getAllowedMentions();
 
@@ -152,6 +168,23 @@ public interface SendableDiscordMessage {
     interface Builder {
 
         /**
+         * Sets whether this message uses v2 components or not.
+         * If true, this message will not be able to send content, embeds, polls or stickers, and will not support voice messages or previewing files.
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder already has content, embeds, polls or stickers
+         * @see #usesV2Components()
+         */
+        Builder setUsesV2Components(boolean usesV2Components);
+
+        /**
+         * Whether this builder uses v2 components or not.
+         * If true, this builder will not be able to send content, embeds, polls or stickers, and will not support voice messages or previewing files.
+         * @return true if this builder uses v2 components, false otherwise
+         * @see #setUsesV2Components(boolean)
+         */
+        boolean usesV2Components();
+
+        /**
          * Gets the current content of this message in this builder.
          * @return the content
          */
@@ -162,21 +195,65 @@ public interface SendableDiscordMessage {
          * Changes the content of this builder.
          * @param content the new content
          * @return the builder, useful for chaining
+         * @throws IllegalArgumentException if the content is longer than 2000 characters or if this builder uses v2 components
          */
         @NotNull
         Builder setContent(String content);
 
         /**
+         * Gets the v2 containers that are currently in this builder.
+         * @return this builder's current containers
+         * @throws IllegalStateException if this builder does not use v2 components
+         */
+        List<DiscordMessageContainer> getContainers();
+
+        /**
+         * Sets the v2 containers for this builder.
+         * @param containers the new containers
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder does not use v2 components
+         */
+        @NotNull
+        Builder setContainers(List<DiscordMessageContainer> containers);
+
+        /**
+         * Adds a v2 container to this builder.
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder does not use v2 components
+         */
+        @NotNull
+        Builder addContainer(DiscordMessageContainer container);
+
+        /**
+         * Removes a v2 container from this builder.
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder does not use v2 components
+         */
+        @NotNull
+        Builder removeContainer(DiscordMessageContainer container);
+
+        /**
          * Gets the embeds that are currently in this builder.
          * @return this builder's current embeds
+         * @throws IllegalStateException if this builder uses v2 components
          */
         @NotNull
         List<DiscordMessageEmbed> getEmbeds();
 
         /**
+         * Sets the embeds for this builder.
+         * @param embeds the new embeds
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder uses v2 components
+         */
+        @NotNull
+        Builder setEmbeds(List<DiscordMessageEmbed> embeds);
+
+        /**
          * Adds an embed to this builder.
          * @param embed the embed to add
          * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder uses v2 components
          */
         @NotNull
         Builder addEmbed(DiscordMessageEmbed embed);
@@ -185,12 +262,33 @@ public interface SendableDiscordMessage {
          * Removes an embed from this builder.
          * @param embed the embed to remove
          * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder uses v2 components
          */
         @NotNull
         Builder removeEmbed(DiscordMessageEmbed embed);
 
+        /**
+         * Adds a component to this builder.
+         * @param component the component to add
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder does not use v2 components
+         */
         Builder addComponent(MessageComponent<?> component);
 
+        /**
+         * Removes a component from this builder.
+         * @param component the component to remove
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder does not use v2 components
+         */
+        Builder removeComponent(MessageComponent<?> component);
+
+        /**
+         * Adds an action row to this builder.
+         * @param row the action row to add
+         * @return the builder, useful for chaining
+         * @throws IllegalStateException if this builder does not use v2 components
+         */
         Builder addActionRow(ActionRowComponent<?>... row);
 
         /**

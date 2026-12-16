@@ -24,12 +24,14 @@
 package com.discordsrv.api.discord.entity.message.impl;
 
 import com.discordsrv.api.DiscordSRV;
-import com.discordsrv.api.color.Color;
 import com.discordsrv.api.discord.entity.JDAEntity;
-import com.discordsrv.api.discord.entity.interaction.component.component.ActionRowComponent;
-import com.discordsrv.api.discord.entity.interaction.component.component.MessageComponent;
+import com.discordsrv.api.discord.entity.component.api.ActionRowComponent;
+import com.discordsrv.api.discord.entity.component.api.ComponentFormatter;
+import com.discordsrv.api.discord.entity.component.api.MessageComponent;
+import com.discordsrv.api.discord.entity.component.impl.DiscordMessageContainer;
 import com.discordsrv.api.discord.entity.message.AllowedMention;
 import com.discordsrv.api.discord.entity.message.DiscordMessageEmbed;
+import com.discordsrv.api.discord.entity.message.ReceivedDiscordMessage;
 import com.discordsrv.api.discord.entity.message.SendableDiscordMessage;
 import com.discordsrv.api.discord.util.DiscordFormattingUtil;
 import com.discordsrv.api.placeholder.PlaceholderService;
@@ -43,11 +45,11 @@ import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.apache.commons.collections4.list.SetUniqueList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.io.InputStream;
-import java.time.OffsetDateTime;
-import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -55,17 +57,25 @@ import java.util.stream.Collectors;
 
 public class SendableDiscordMessageImpl implements SendableDiscordMessage {
 
+    // V2 components
+    private final List<DiscordMessageContainer> containers;
+
+    // V1 embeds
     private final String content;
     private final List<DiscordMessageEmbed> embeds;
-    private final List<MessageComponent<?>> components;
     private final Set<AllowedMention> allowedMentions;
-    private final String webhookUsername;
-    private final String webhookAvatarUrl;
-    private final Map<InputStream, String> attachments;
     private final boolean suppressedNotifications;
     private final boolean suppressedEmbeds;
+
+    // Both
+    private final boolean usesV2Components;
+    private final String webhookUsername;
+    private final String webhookAvatarUrl;
+    private final List<MessageComponent<?>> components;
+    private final Map<InputStream, String> attachments;
     private final Long replyingToMessageId;
 
+    // V1
     protected SendableDiscordMessageImpl(
             String content,
             List<DiscordMessageEmbed> embeds,
@@ -78,6 +88,8 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
             boolean suppressedEmbeds,
             Long replyingToMessageId
     ) {
+        this.usesV2Components = false;
+
         this.content = content;
         this.embeds = Collections.unmodifiableList(embeds);
         this.components = Collections.unmodifiableList(actionRows);
@@ -88,10 +100,66 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
         this.suppressedNotifications = suppressedNotifications;
         this.suppressedEmbeds = suppressedEmbeds;
         this.replyingToMessageId = replyingToMessageId;
+
+        // V2 fields
+        this.containers = Collections.emptyList();
+    }
+
+    // V2
+    protected SendableDiscordMessageImpl(
+            List<DiscordMessageContainer> containers,
+            List<MessageComponent<?>> actionRows,
+            Map<InputStream, String> attachments,
+            Long replyingToMessageId
+    ) {
+        this.usesV2Components = true;
+        this.containers = Collections.unmodifiableList(containers);
+        this.components = Collections.unmodifiableList(actionRows);
+        this.attachments = Collections.unmodifiableMap(attachments);
+        this.replyingToMessageId = replyingToMessageId;
+
+        // V1 fields
+        this.content = null;
+        this.embeds = Collections.emptyList();
+        this.allowedMentions = Collections.emptySet();
+        this.webhookUsername = null;
+        this.webhookAvatarUrl = null;
+        this.suppressedNotifications = false;
+        this.suppressedEmbeds = false;
+    }
+
+    // Both
+    protected SendableDiscordMessageImpl(
+            boolean usesV2Components,
+            String content,
+            List<DiscordMessageEmbed> embeds,
+            List<MessageComponent<?>> actionRows,
+            Set<AllowedMention> allowedMentions,
+            String webhookUsername,
+            String webhookAvatarUrl,
+            Map<InputStream, String> attachments,
+            boolean suppressedNotifications,
+            boolean suppressedEmbeds,
+            Long replyingToMessageId,
+            List<DiscordMessageContainer> containers
+    ) {
+        this.usesV2Components = usesV2Components;
+        this.content = content;
+        this.embeds = Collections.unmodifiableList(embeds);
+        this.components = Collections.unmodifiableList(actionRows);
+        this.allowedMentions = Collections.unmodifiableSet(allowedMentions);
+        this.webhookUsername = webhookUsername;
+        this.webhookAvatarUrl = webhookAvatarUrl;
+        this.attachments = Collections.unmodifiableMap(attachments);
+        this.suppressedNotifications = suppressedNotifications;
+        this.suppressedEmbeds = suppressedEmbeds;
+        this.replyingToMessageId = replyingToMessageId;
+        this.containers = Collections.unmodifiableList(containers);
     }
 
     public SendableDiscordMessageImpl withReplyingToMessageId(Long replyingToMessageId) {
         return new SendableDiscordMessageImpl(
+                usesV2Components,
                 content,
                 embeds,
                 components,
@@ -101,13 +169,19 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
                 attachments,
                 suppressedNotifications,
                 suppressedEmbeds,
-                replyingToMessageId
+                replyingToMessageId,
+                containers
         );
     }
 
     @Override
     public boolean isEmpty() {
-        return (content == null || content.isEmpty()) && embeds.isEmpty() && attachments.isEmpty() && components.isEmpty();
+        return (content == null || content.isEmpty()) && embeds.isEmpty() && attachments.isEmpty() && components.isEmpty() && containers.isEmpty();
+    }
+
+    @Override
+    public boolean usesV2Components() {
+        return usesV2Components;
     }
 
     @Override
@@ -116,7 +190,7 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
     }
 
     @Override
-    public @NotNull List<DiscordMessageEmbed> getEmbeds() {
+    public @Nullable List<DiscordMessageEmbed> getEmbeds() {
         return embeds;
     }
 
@@ -124,6 +198,11 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
     @Override
     public List<MessageComponent<?>> getComponents() {
         return components;
+    }
+
+    @Override
+    public @Nullable @Unmodifiable List<DiscordMessageContainer> getContainers() {
+        return containers;
     }
 
     @Override
@@ -163,6 +242,7 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
 
     public static class BuilderImpl implements SendableDiscordMessage.Builder {
 
+        private boolean usesV2Components = false;
         private String content;
         private final List<DiscordMessageEmbed> embeds = new ArrayList<>();
         private final List<MessageComponent<?>> components = new ArrayList<>();
@@ -173,6 +253,18 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
         private boolean suppressedNotifications;
         private boolean suppressedEmbeds;
         private Long replyingToMessageId;
+        private final List<DiscordMessageContainer> containers = new ArrayList<>();
+
+        @Override
+        public Builder setUsesV2Components(boolean usesV2Components) {
+            this.usesV2Components = usesV2Components;
+            return this;
+        }
+
+        @Override
+        public boolean usesV2Components() {
+            return usesV2Components;
+        }
 
         @Override
         public String getContent() {
@@ -186,8 +278,39 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
         }
 
         @Override
+        public @NotNull List<DiscordMessageContainer> getContainers() {
+            return Collections.unmodifiableList(containers);
+        }
+
+        @Override
+        public @NotNull Builder setContainers(List<DiscordMessageContainer> containers) {
+            this.containers.clear();
+            this.containers.addAll(containers);
+            return this;
+        }
+
+        @Override
+        public @NotNull Builder addContainer(DiscordMessageContainer container) {
+            this.containers.add(container);
+            return this;
+        }
+
+        @Override
+        public @NotNull Builder removeContainer(DiscordMessageContainer container) {
+            this.containers.remove(container);
+            return this;
+        }
+
+        @Override
         public @NotNull List<DiscordMessageEmbed> getEmbeds() {
             return Collections.unmodifiableList(embeds);
+        }
+
+        @Override
+        public @NotNull Builder setEmbeds(List<DiscordMessageEmbed> embeds) {
+            this.embeds.clear();
+            this.embeds.addAll(embeds);
+            return this;
         }
 
         @Override
@@ -204,13 +327,19 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
 
         @Override
         public Builder addActionRow(ActionRowComponent<?>... row) {
-            components.add(() -> ActionRow.of(Arrays.stream(row).map(JDAEntity::asJDA).map(entity -> (ActionRowChildComponent) entity).collect(Collectors.toList())));
+            this.components.add(() -> ActionRow.of(Arrays.stream(row).map(JDAEntity::asJDA).map(entity -> (ActionRowChildComponent) entity).collect(Collectors.toList())));
             return this;
         }
 
         @Override
         public Builder addComponent(MessageComponent<?> component) {
             components.add(component);
+            return this;
+        }
+
+        @Override
+        public Builder removeComponent(MessageComponent<?> component) {
+            components.remove(component);
             return this;
         }
 
@@ -268,7 +397,7 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
 
         @Override
         public boolean isEmpty() {
-            return (content == null || content.isEmpty()) && embeds.isEmpty() && attachments.isEmpty() && components.isEmpty();
+            return (content == null || content.isEmpty()) && embeds.isEmpty() && attachments.isEmpty() && components.isEmpty() && containers.isEmpty();
         }
 
         @Override
@@ -289,6 +418,11 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
         }
 
         @Override
+        public Builder setMessageToReplyTo(@NotNull ReceivedDiscordMessage message) {
+            return Builder.super.setMessageToReplyTo(message);
+        }
+
+        @Override
         public Long getMessageIdToReplyTo() {
             return replyingToMessageId;
         }
@@ -306,7 +440,7 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
 
         @Override
         public @NotNull SendableDiscordMessage build() {
-            return new SendableDiscordMessageImpl(content, embeds, components, allowedMentions, webhookUsername, webhookAvatarUrl, attachments, suppressedNotifications, suppressedEmbeds, replyingToMessageId);
+            return new SendableDiscordMessageImpl(usesV2Components, content, embeds, components, allowedMentions, webhookUsername, webhookAvatarUrl, attachments, suppressedNotifications, suppressedEmbeds, replyingToMessageId, containers);
         }
 
         @Override
@@ -323,6 +457,8 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
             allowedMentions.forEach(clone::addAllowedMention);
             clone.setWebhookUsername(webhookUsername);
             clone.setWebhookAvatarUrl(webhookAvatarUrl);
+            clone.setUsesV2Components(usesV2Components);
+            clone.setContainers(containers);
             return clone;
         }
     }
@@ -417,92 +553,47 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
                 return output.isEmpty() ? null : output;
             };
 
-            PlainPlaceholderFormat.with(
-                    PlainPlaceholderFormat.Formatting.DISCORD_MARKDOWN,
-                    () -> builder.setContent(markdownPlaceholders.apply(builder.getContent()))
-            );
+            ComponentFormatter componentFormatter = new ComponentFormatter() {
+                @Override
+                public String formatPlain(String input) {
+                    return placeholders.apply(input);
+                }
+
+                @Override
+                public String formatMarkdown(String input) {
+                    if (input == null) {
+                        return null;
+                    }
+                    AtomicReference<String> result = new AtomicReference<>();
+                    PlainPlaceholderFormat.with(
+                            PlainPlaceholderFormat.Formatting.DISCORD_MARKDOWN,
+                            () -> result.set(markdownPlaceholders.apply(input))
+                    );
+                    return result.get();
+                }
+
+                @Override
+                public String formatUrl(String input) {
+                    return url(placeholders.apply(input));
+                }
+            };
+
+            builder.setContent(componentFormatter.formatMarkdown(builder.getContent()));
 
             List<DiscordMessageEmbed> embeds = new ArrayList<>(builder.getEmbeds());
             embeds.forEach(builder::removeEmbed);
-
             for (DiscordMessageEmbed embed : embeds) {
-                DiscordMessageEmbed.Builder embedBuilder = embed.toBuilder();
-
-                Color color = embedBuilder.getColor();
-                String formattedColorHex = placeholders.apply(embedBuilder.getUnformattedColor());
-                try {
-                    color = new Color(formattedColorHex);
-                } catch (Throwable ignored) {}
-                embedBuilder.setColor(color);
-
-                embedBuilder.setAuthor(
-                        cutToLength(
-                                placeholders.apply(embedBuilder.getAuthorName()),
-                                MessageEmbed.AUTHOR_MAX_LENGTH
-                        ),
-                        url(placeholders.apply(embedBuilder.getAuthorUrl())),
-                        url(placeholders.apply(embedBuilder.getAuthorImageUrl()))
-                );
-
-                embedBuilder.setTitle(
-                        cutToLength(
-                                placeholders.apply(embedBuilder.getTitle()),
-                                MessageEmbed.TITLE_MAX_LENGTH
-                        ),
-                        url(placeholders.apply(embedBuilder.getTitleUrl()))
-                );
-
-                embedBuilder.setThumbnailUrl(
-                        url(placeholders.apply(embedBuilder.getThumbnailUrl()))
-                );
-
-                embedBuilder.setImageUrl(
-                        url(placeholders.apply(embedBuilder.getImageUrl()))
-                );
-
-                embedBuilder.setFooter(
-                        cutToLength(
-                                placeholders.apply(embedBuilder.getFooter()),
-                                MessageEmbed.TEXT_MAX_LENGTH
-                        ),
-                        placeholders.apply(embedBuilder.getFooterImageUrl())
-                );
-
-                embedBuilder.setTimestamp(
-                        parseTimestamp(
-                                placeholders.apply(embedBuilder.getUnformattedTimestamp())
-                        )
-                );
-
-                PlainPlaceholderFormat.with(PlainPlaceholderFormat.Formatting.DISCORD_MARKDOWN, () -> embedBuilder.setDescription(
-                        cutToLength(
-                                markdownPlaceholders.apply(embedBuilder.getDescription()),
-                                MessageEmbed.DESCRIPTION_MAX_LENGTH
-                        )
-                ));
-
-                List<DiscordMessageEmbed.Field> fields = new ArrayList<>(embedBuilder.getFields());
-                embedBuilder.getFields().clear();
-
-                PlainPlaceholderFormat.with(PlainPlaceholderFormat.Formatting.DISCORD_MARKDOWN, () ->
-                        fields.forEach(field -> embedBuilder.addField(
-                                cutToLength(
-                                        placeholders.apply(field.getTitle()),
-                                        MessageEmbed.TITLE_MAX_LENGTH
-                                ),
-                                cutToLength(
-                                        placeholders.apply(field.getValue()),
-                                        MessageEmbed.VALUE_MAX_LENGTH
-                                ),
-                                field.isInline()
-                        ))
-                );
-
-                builder.addEmbed(embedBuilder.build());
+                builder.addEmbed(embed.format(componentFormatter));
             }
 
-            builder.setWebhookUsername(placeholders.apply(builder.getWebhookUsername()));
-            builder.setWebhookAvatarUrl(url(placeholders.apply(builder.getWebhookAvatarUrl())));
+            List<DiscordMessageContainer> containers = new ArrayList<>(builder.getContainers());
+            builder.setContainers(Collections.emptyList());
+            for (DiscordMessageContainer container : containers) {
+                builder.addContainer(container.format(componentFormatter));
+            }
+
+            builder.setWebhookUsername(componentFormatter.formatPlain(builder.getWebhookUsername()));
+            builder.setWebhookAvatarUrl(componentFormatter.formatUrl(builder.getWebhookAvatarUrl()));
 
             return builder;
         }
@@ -519,29 +610,7 @@ public class SendableDiscordMessageImpl implements SendableDiscordMessage {
             if (!EmbedBuilder.URL_PATTERN.matcher(url).matches()) {
                 return null;
             }
-            return cutToLength(url, MessageEmbed.URL_MAX_LENGTH);
-        }
-
-        private String cutToLength(String input, int maxLength) {
-            if (input == null) {
-                return null;
-            }
-            if (input.length() > maxLength) {
-                return input.substring(0, maxLength);
-            }
-            return input;
-        }
-
-        private OffsetDateTime parseTimestamp(String timestamp) {
-            try {
-                return OffsetDateTime.parse(timestamp);
-            } catch (Throwable ignored) {
-                try {
-                    return ZonedDateTime.parse(timestamp).toOffsetDateTime();
-                } catch (Throwable ignoredAgain) {
-                    return null;
-                }
-            }
+            return url.length() > MessageEmbed.URL_MAX_LENGTH ? url.substring(0, MessageEmbed.URL_MAX_LENGTH) : url;
         }
     }
 }

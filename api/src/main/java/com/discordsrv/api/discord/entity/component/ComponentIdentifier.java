@@ -21,7 +21,7 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component;
+package com.discordsrv.api.discord.entity.component;
 
 import org.intellij.lang.annotations.Subst;
 import org.jetbrains.annotations.NotNull;

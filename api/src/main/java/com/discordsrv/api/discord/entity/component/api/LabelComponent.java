@@ -21,34 +21,19 @@
  * SOFTWARE.
  */
 
-package com.discordsrv.api.discord.entity.interaction.component.impl;
+package com.discordsrv.api.discord.entity.component.api;
 
 import com.discordsrv.api.discord.entity.JDAEntity;
-import com.discordsrv.api.discord.entity.interaction.component.component.LabelComponent;
-import com.discordsrv.api.discord.entity.interaction.component.component.ModalComponent;
-import net.dv8tion.jda.api.components.label.Label;
+import net.dv8tion.jda.api.components.label.LabelChildComponent;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-public class DiscordLabel implements JDAEntity<Label>, ModalComponent<Label> {
+@ApiStatus.NonExtendable
+@ApiStatus.Internal
+public interface LabelComponent<T extends LabelChildComponent> extends JDAEntity<T> {
 
     @NotNull
-    public static DiscordLabel of(@NotNull String label, @Nullable String description, @NotNull LabelComponent<?> child) {
-        return new DiscordLabel(label, description, child);
-    }
-
-    private final String label;
-    private final String description;
-    private final LabelComponent<?> child;
-
-    private DiscordLabel(String label, String description, LabelComponent<?> child) {
-        this.label = label;
-        this.description = description;
-        this.child = child;
-    }
-
-    @Override
-    public Label asJDA() {
-        return Label.of(label, description, child.asJDA());
+    default LabelComponent<T> format(@NotNull ComponentFormatter formatter) {
+        return this;
     }
 }
