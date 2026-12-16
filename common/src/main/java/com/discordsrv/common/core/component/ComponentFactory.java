@@ -29,6 +29,7 @@ import com.discordsrv.api.discord.entity.guild.DiscordGuildMember;
 import com.discordsrv.api.discord.entity.guild.DiscordRole;
 import com.discordsrv.api.events.message.render.game.CustomEmojiRenderEvent;
 import com.discordsrv.common.DiscordSRV;
+import com.discordsrv.common.config.documentation.DocumentationURLs;
 import com.discordsrv.common.config.main.channels.base.BaseChannelConfig;
 import com.discordsrv.common.config.main.generic.MentionsConfig;
 import com.discordsrv.common.core.component.renderer.DiscordSRVMinecraftRenderer;
@@ -392,6 +393,8 @@ public class ComponentFactory implements MinecraftComponentFactory {
                     return translation;
                 }
             }
+
+            logger.debug("No translation found for key \"" + key + "\" in locale " + locale + ". Read the documentation for instructions on how to add translations: " + DocumentationURLs.CUSTOM_TRANSLATION_INSTRUCTIONS);
             return null;
         }
     }
