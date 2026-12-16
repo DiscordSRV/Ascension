@@ -47,6 +47,9 @@ import com.discordsrv.common.logging.LogLevel;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import net.dv8tion.jda.api.entities.Message;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.ansi.ColorLevel;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -70,6 +73,7 @@ public class SingleConsoleHandler {
 
     private static final int MESSAGE_MAX_LENGTH = Message.MAX_CONTENT_LENGTH;
     private static final int SEND_QUEUE_MAX_SIZE = 40;
+    private static final Pattern STACK_TRACE_LINE = Pattern.compile("[^\\r\\n]+");
 
     private final DiscordSRV discordSRV;
     private final Logger logger;
@@ -377,7 +381,7 @@ public class SingleConsoleHandler {
                 }
             }
 
-            List<String> messages = formatEntry(entry, throwable, outputMode, config.appender.diffExceptions);
+            List<String> messages = formatEntry(entry, throwable, appenderConfig);
             if (messages == null) {
                 continue;
             }
@@ -452,7 +456,8 @@ public class SingleConsoleHandler {
         return content;
     }
 
-    private List<String> formatEntry(LogEntry entry, String throwable, DiscordOutputMode outputMode, boolean diffExceptions) {
+    private List<String> formatEntry(LogEntry entry, String throwable, ConsoleConfig.Appender appenderConfig) {
+        DiscordOutputMode outputMode = appenderConfig.outputMode;
         int blockLength = outputMode.blockLength();
         int maximumPart = MESSAGE_MAX_LENGTH - blockLength - "\n".length();
 
@@ -464,8 +469,17 @@ public class SingleConsoleHandler {
             return null;
         }
 
+        TextColor defaultColor = null;
+        if (outputMode == DiscordOutputMode.ANSI && appenderConfig.colorWarningsAndErrors) {
+            if (entry.level() == LogLevel.ERROR) {
+                defaultColor = NamedTextColor.RED;
+            } else if (entry.level() == LogLevel.WARNING) {
+                defaultColor = NamedTextColor.YELLOW;
+            }
+        }
+
         String parsedMessage;
-        ConsoleMessage consoleMessage = new ConsoleMessage(discordSRV, plainMessage);
+        ConsoleMessage consoleMessage = new ConsoleMessage(discordSRV, plainMessage, defaultColor);
         switch (outputMode) {
             case ANSI:
                 parsedMessage = consoleMessage.asAnsi();
@@ -509,7 +523,7 @@ public class SingleConsoleHandler {
                     : PlainPlaceholderFormat.Formatting.PLAIN,
                 () ->
                         discordSRV.placeholderService().replacePlaceholders(
-                                config.appender.lineFormat,
+                                appenderConfig.lineFormat,
                                 entry,
                                 new SinglePlaceholder("message", finalMessage)
                         )
@@ -521,10 +535,13 @@ public class SingleConsoleHandler {
                 message = diff + message.replace("\n", "\n" + diff);
             }
 
-            String exceptionCharacter = diffExceptions ? diff : "";
-            if (!throwable.isEmpty()) {
-                throwable = exceptionCharacter + throwable.replace("\n", "\n" + exceptionCharacter);
+            if (appenderConfig.colorExceptions && !throwable.isEmpty()) {
+                throwable = diff + throwable.replace("\n", "\n" + diff);
             }
+        } else if (defaultColor != null && appenderConfig.colorExceptions && !throwable.isEmpty()) {
+            // Each line carries its own color so stack traces retain it when split across messages.
+            String prefix = "\u001B[" + ColorLevel.TRUE_COLOR.determineEscape(defaultColor.value()) + "m";
+            throwable = STACK_TRACE_LINE.matcher(throwable).replaceAll(prefix + "$0\u001B[0m");
         }
 
         if (!message.isEmpty()) {

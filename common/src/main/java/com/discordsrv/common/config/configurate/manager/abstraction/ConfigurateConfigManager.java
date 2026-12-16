@@ -393,6 +393,8 @@ public abstract class ConfigurateConfigManager<T, LT extends AbstractConfigurati
 
     protected void translate(CommentedConfigurationNode node) throws ConfigurateException {}
 
+    protected void migrate(CommentedConfigurationNode node) throws ConfigurateException {}
+
     @SuppressWarnings("unchecked")
     @Override
     public void reload(boolean forceSave, AtomicBoolean anyMissingOptions, @Nullable Path backupPath) throws ConfigException {
@@ -414,8 +416,8 @@ public abstract class ConfigurateConfigManager<T, LT extends AbstractConfigurati
                 return;
             }
 
-            // Load existing file & translate
             CommentedConfigurationNode node = loader().load();
+            migrate(node);
 
             CommentedConfigurationNode defaultNode = getDefault(defaultConfig, true);
             translate(defaultNode);

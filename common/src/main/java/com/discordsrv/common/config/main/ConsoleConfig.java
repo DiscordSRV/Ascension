@@ -72,8 +72,11 @@ public class ConsoleConfig {
         @Constants.Comment({defaultTimestampPlaceholder, defaultLoggerNamePlaceholder, DocumentationURLs.PLACEHOLDERS})
         public String lineFormat = "[" + defaultTimestampPlaceholder + "] [%log_level%]" + defaultLoggerNamePlaceholder + " %message%";
 
-        @Comment("In \"diff\" mode, should exception (stack trace) lines have the prefix character as well, as opposed to only the first line")
-        public boolean diffExceptions = true;
+        @Comment("In \"ansi\" mode, use yellow for warnings and red for errors where the log message has no explicit color")
+        public boolean colorWarningsAndErrors = false;
+
+        @Comment("Also highlight exception stack traces in \"diff\" mode or when warning and error colors are enabled in \"ansi\" mode")
+        public boolean colorExceptions = true;
 
         @Comment("If urls should have embeds disabled (in \"plain\" output-mode)")
         public boolean disableLinkEmbeds = true;

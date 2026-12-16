@@ -68,8 +68,9 @@ public class ConsoleMessage {
     private String plain;
     private final DiscordSRV discordSRV;
 
-    public ConsoleMessage(DiscordSRV discordSRV, String input) {
+    public ConsoleMessage(DiscordSRV discordSRV, String input, TextColor defaultColor) {
         this.discordSRV = discordSRV;
+        builder.color(defaultColor);
         parse(input);
     }
 

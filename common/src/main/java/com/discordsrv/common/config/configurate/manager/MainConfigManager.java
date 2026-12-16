@@ -22,6 +22,7 @@ import com.discordsrv.common.DiscordSRV;
 import com.discordsrv.common.config.configurate.manager.abstraction.TranslatedConfigManager;
 import com.discordsrv.common.config.configurate.manager.loader.YamlConfigLoaderProvider;
 import com.discordsrv.common.config.main.MainConfig;
+import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 import java.lang.reflect.Field;
@@ -51,5 +52,17 @@ public abstract class MainConfigManager<C extends MainConfig>
     @Override
     public C createConfiguration() {
         return configSupplier.get();
+    }
+
+    @Override
+    protected void migrate(CommentedConfigurationNode node) {
+        for (CommentedConfigurationNode console : node.node("console").childrenList()) {
+            CommentedConfigurationNode appender = console.node("appender");
+            CommentedConfigurationNode diffExceptions = appender.node("diff-exceptions");
+            CommentedConfigurationNode colorExceptions = appender.node("color-exceptions");
+            if (!diffExceptions.virtual() && colorExceptions.virtual()) {
+                colorExceptions.raw(diffExceptions.raw());
+            }
+        }
     }
 }
