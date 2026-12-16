@@ -45,6 +45,9 @@ public final class Permissions {
     public static final Static COMMAND_LINKED_OTHER = new Static("command.linked.other", true);
     public static final Static COMMAND_UNLINK_OTHER = new Static("command.unlink.other", true);
 
+    // Group Sync
+    public static final Static GROUP_SYNC_BYPASS = new Static("groupsync.bypass", true);
+
     // Player
     public static final Static COMMAND_ROOT = new Static("command.root", false);
     public static final Static COMMAND_HELP = new Static("command.help", false);

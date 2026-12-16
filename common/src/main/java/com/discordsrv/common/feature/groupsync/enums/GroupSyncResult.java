@@ -22,6 +22,9 @@ import com.discordsrv.common.abstraction.sync.result.ISyncResult;
 
 public enum GroupSyncResult implements ISyncResult {
 
+    // Skipped
+    SYNC_BYPASSED("Player has group sync bypass permission", true),
+
     // Error
     PERMISSION_BACKEND_FAILED("Failed to interact with permission backend, error printed"),
 

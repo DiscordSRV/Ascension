@@ -36,6 +36,7 @@ import com.discordsrv.common.core.debug.file.TextDebugFile;
 import com.discordsrv.common.feature.groupsync.enums.GroupSyncCause;
 import com.discordsrv.common.feature.groupsync.enums.GroupSyncResult;
 import com.discordsrv.common.helper.Someone;
+import com.discordsrv.common.permission.game.Permissions;
 import com.github.benmanes.caffeine.cache.Cache;
 import org.jetbrains.annotations.Nullable;
 
@@ -250,37 +251,60 @@ public class GroupSyncModule extends AbstractSyncModule<DiscordSRV, GroupSyncCon
 
     @Override
     public Task<ISyncResult> applyDiscord(GroupSyncConfig.Entry config, Someone.Resolved someone, Boolean newState) {
-        return RoleSyncModuleUtil.checkRoleChangePreconditions(discordSRV, config.roleId)
-                .then(role -> {
-                    boolean stateToApply = newState != null && newState;
+        return hasGroupSyncBypass(someone.playerUUID()).then(bypassed -> {
+            if (bypassed) {
+                return Task.completed(GroupSyncResult.SYNC_BYPASSED);
+            }
 
-                    Map<Long, Boolean> expected = Objects.requireNonNull(expectedDiscordChanges.get(someone.userId(), key -> new ConcurrentHashMap<>()));
-                    expected.put(config.roleId, stateToApply);
+            return RoleSyncModuleUtil.checkRoleChangePreconditions(discordSRV, config.roleId)
+                    .then(role -> {
+                        boolean stateToApply = newState != null && newState;
 
-                    return RoleSyncModuleUtil.doRoleChange(someone, role, newState)
-                            .whenFailed((t) -> expected.remove(config.roleId));
-                });
+                        Map<Long, Boolean> expected = Objects.requireNonNull(expectedDiscordChanges.get(someone.userId(), key -> new ConcurrentHashMap<>()));
+                        expected.put(config.roleId, stateToApply);
+
+                        return RoleSyncModuleUtil.doRoleChange(someone, role, newState)
+                                .whenFailed((t) -> expected.remove(config.roleId));
+                    });
+        });
     }
 
     @Override
     public Task<ISyncResult> applyGame(GroupSyncConfig.Entry config, Someone.Resolved someone, Boolean newState) {
-        boolean stateToApply = newState != null && newState;
         UUID playerUUID = someone.playerUUID();
+        return hasGroupSyncBypass(playerUUID).then(bypassed -> {
+            if (bypassed) {
+                return Task.completed(GroupSyncResult.SYNC_BYPASSED);
+            }
 
-        Map<String, Boolean> expected = expectedMinecraftChanges.get(playerUUID, key -> new ConcurrentHashMap<>());
-        if (expected != null) {
-            expected.put(config.groupName, stateToApply);
+            boolean stateToApply = newState != null && newState;
+            Map<String, Boolean> expected = expectedMinecraftChanges.get(playerUUID, key -> new ConcurrentHashMap<>());
+            if (expected != null) {
+                expected.put(config.groupName, stateToApply);
+            }
+
+            Task<ISyncResult> future =
+                    stateToApply
+                        ? addGroup(playerUUID, config).thenApply(v -> GenericSyncResults.ADD_GAME)
+                        : removeGroup(playerUUID, config).thenApply(v -> GenericSyncResults.REMOVE_GAME);
+            return future.mapException(t -> {
+                //noinspection DataFlowIssue
+                expected.remove(config.groupName);
+                throw new SyncFail(GroupSyncResult.PERMISSION_BACKEND_FAILED, t);
+            });
+        });
+    }
+
+    Task<Boolean> hasGroupSyncBypass(UUID playerUUID) {
+        PermissionModule.Permissions permissionProvider = discordSRV.getModule(PermissionModule.Permissions.class);
+        if (permissionProvider == null) {
+            return Task.completed(false);
         }
 
-        Task<ISyncResult> future =
-                stateToApply
-                    ? addGroup(playerUUID, config).thenApply(v -> GenericSyncResults.ADD_GAME)
-                    : removeGroup(playerUUID, config).thenApply(v -> GenericSyncResults.REMOVE_GAME);
-        return future.mapException(t -> {
-            //noinspection DataFlowIssue
-            expected.remove(config.groupName);
-            throw new SyncFail(GroupSyncResult.PERMISSION_BACKEND_FAILED, t);
-        });
+        return permissionProvider.hasPermission(playerUUID, Permissions.GROUP_SYNC_BYPASS.fullPermission())
+                .mapException(t -> {
+                    throw new SyncFail(GroupSyncResult.PERMISSION_BACKEND_FAILED, t);
+                });
     }
 
     private Task<Void> addGroup(UUID player, GroupSyncConfig.Entry config) {
