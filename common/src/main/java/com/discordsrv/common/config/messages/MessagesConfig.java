@@ -488,6 +488,10 @@ public class MessagesConfig implements Config {
             "The content to pass to the placeholder service"
     );
 
+    public DiscordMessage serverCommandParameterDescription = discord(
+            "The server to execute this command on"
+    );
+
     // Version command
 
     public BothMessage versionCommandDescription = both(

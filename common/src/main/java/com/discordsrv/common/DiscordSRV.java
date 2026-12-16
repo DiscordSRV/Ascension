@@ -43,6 +43,7 @@ import com.discordsrv.common.core.debug.data.VersionInfo;
 import com.discordsrv.common.core.dependency.DiscordSRVDependencyManager;
 import com.discordsrv.common.core.logging.Logger;
 import com.discordsrv.common.core.logging.impl.DiscordSRVLogger;
+import com.discordsrv.common.core.messaging.Messenger;
 import com.discordsrv.common.core.module.ModuleManager;
 import com.discordsrv.common.core.placeholder.PlaceholderServiceImpl;
 import com.discordsrv.common.core.profile.ProfileManagerImpl;
@@ -112,6 +113,7 @@ public interface DiscordSRV extends com.discordsrv.api.DiscordSRV {
 
     // Storage
     Storage storage();
+    @Nullable Messenger messenger();
     TemporaryLocalData temporaryLocalData();
 
     // Link Provider

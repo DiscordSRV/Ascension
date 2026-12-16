@@ -61,6 +61,10 @@ public class DiscordCommandExecution implements CommandExecution {
         return event.getUser();
     }
 
+    public String interactionId() {
+        return event.asJDA().getInteraction().getId();
+    }
+
     @Override
     public Locale locale() {
         return event.getUserLocale();

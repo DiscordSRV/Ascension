@@ -18,6 +18,7 @@
 
 package com.discordsrv.common.command.combined.abstraction;
 
+import com.discordsrv.api.discord.entity.interaction.command.CommandOption;
 import com.discordsrv.api.events.discord.interaction.command.DiscordChatInputInteractionEvent;
 import com.discordsrv.common.DiscordSRV;
 import com.discordsrv.common.command.game.abstraction.command.GameCommand;
@@ -25,10 +26,12 @@ import com.discordsrv.common.command.game.abstraction.command.GameCommandArgumen
 import com.discordsrv.common.command.game.abstraction.command.GameCommandExecutor;
 import com.discordsrv.common.command.game.abstraction.command.GameCommandSuggester;
 import com.discordsrv.common.command.game.abstraction.sender.ICommandSender;
+import com.discordsrv.common.core.messaging.Messenger;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 public abstract class CombinedCommand
@@ -37,6 +40,8 @@ public abstract class CombinedCommand
         GameCommandSuggester,
         Consumer<DiscordChatInputInteractionEvent>
 {
+
+    public static final String SERVER_LABEL = "server";
 
     protected final DiscordSRV discordSRV;
 
@@ -55,6 +60,28 @@ public abstract class CombinedCommand
     }
 
     public abstract void execute(CommandExecution execution);
+
+    protected final CommandOption serverOption() {
+        if (!discordSRV.connectionConfig().messaging.enabled) {
+            return null;
+        }
+
+        CommandOption.Builder option = CommandOption.builder(CommandOption.Type.STRING, SERVER_LABEL, "")
+                .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.serverCommandParameterDescription.content()));
+        option.setAutoCompleteHandler(event -> {
+            Messenger messenger = discordSRV.messenger();
+            if (messenger == null) {
+                return;
+            }
+            String input = event.getOption(SERVER_LABEL);
+            String filter = input == null ? "" : input.toLowerCase(Locale.ROOT);
+            messenger.messagingServers().stream()
+                    .filter(server -> server.toLowerCase(Locale.ROOT).startsWith(filter))
+                    .limit(25)
+                    .forEach(server -> event.addChoice(server, server));
+        });
+        return option.setRequired(false).build();
+    }
 
     @Override
     public List<String> suggestValues(ICommandSender sender, GameCommandArguments previousArguments, String currentInput) {

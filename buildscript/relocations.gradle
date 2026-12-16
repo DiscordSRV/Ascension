@@ -35,6 +35,12 @@
         // HikariCP
         'com.zaxxer.hikari',
 
+        // Redis client
+        'io.lettuce.core',
+        'io.netty',
+        'org.reactivestreams',
+        'reactor',
+
         // MinecraftAuth lib (& it's dependencies)
         'me.minecraftauth.lib',
         'com.github.kevinsawicki.http',

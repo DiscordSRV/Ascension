@@ -67,16 +67,18 @@ public class ParseCommand extends CombinedCommand {
     public static DiscordCommand getDiscord(DiscordSRV discordSRV) {
         if (DISCORD == null) {
             ParseCommand command = getInstance(discordSRV);
-
-            DISCORD = DiscordCommand.chatInput(IDENTIFIER, LABEL, "")
+            DiscordCommand.ChatInputBuilder builder = DiscordCommand.chatInput(IDENTIFIER, LABEL, "")
                     .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.parseCommandDescription.discord().content()))
                     .addOption(CommandOption.builder(CommandOption.Type.STRING, INPUT_LABEL, "")
                                        .addDescriptionTranslations(discordSRV.getAllTranslations(config -> config.parseInputCommandDescription.discord().content()))
                                        .setRequired(true).build())
                     .addOption(DiscordCommandOptions.player(discordSRV, player -> true).setRequired(false).build())
-                    .addOption(DiscordCommandOptions.user(discordSRV).setRequired(false).build())
-                    .setEventHandler(command)
-                    .build();
+                    .addOption(DiscordCommandOptions.user(discordSRV).setRequired(false).build());
+
+            CommandOption serverOption = command.serverOption();
+            if (serverOption != null) builder.addOption(serverOption);
+
+            DISCORD = builder.setEventHandler(command).build();
         }
 
         return DISCORD;

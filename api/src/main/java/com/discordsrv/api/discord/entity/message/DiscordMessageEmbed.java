@@ -220,6 +220,16 @@ public class DiscordMessageEmbed {
         }
     }
 
+    public boolean isEmpty() {
+        return (title == null || title.trim().isEmpty())
+                && thumbnailUrl == null
+                && (authorName == null || authorName.trim().isEmpty())
+                && footer == null
+                && imageUrl == null
+                && (description == null || description.trim().isEmpty())
+                && fields.isEmpty();
+    }
+
     public static class Field {
 
         private final String title;
