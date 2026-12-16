@@ -19,6 +19,7 @@
 package com.discordsrv.common.config.main.linking;
 
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+import org.spongepowered.configurate.objectmapping.meta.Comment;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +32,10 @@ public class ProxyRequiredLinkingConfig extends RequiredLinkingConfig {
     public Map<String, TargetRequirementConfig> serverRequirements = new HashMap<>() {{
         put("example", new TargetRequirementConfig());
     }};
+
+    @Comment("The server that will be used as a default to send players to if they are blocked from joining the target destination.\n" +
+            "If this is left blank, players will be kicked instead of sent to a default server.")
+    public String lobbyServer = "";
 
     @ConfigSerializable
     public static class TargetRequirementConfig extends RequirementsConfig {}

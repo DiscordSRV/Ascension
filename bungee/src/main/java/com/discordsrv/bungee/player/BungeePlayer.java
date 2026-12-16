@@ -44,6 +44,10 @@ public class BungeePlayer extends BungeeCommandSender implements IPlayer {
         this.identity = Identity.identity(player.getUniqueId());
     }
 
+    public ProxiedPlayer getProxyPlayer() {
+        return player;
+    }
+
     @Override
     public DiscordSRV discordSRV() {
         return discordSRV;
