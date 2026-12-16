@@ -31,6 +31,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.Locale;
@@ -80,16 +81,14 @@ public class TranslationLoader {
             for (Path archive : paths.filter(Files::isRegularFile).toList()) {
                 String name = archive.getFileName().toString().toLowerCase(Locale.ROOT);
                 if (!name.endsWith(".jar") && !name.endsWith(".zip")) continue;
-                logger.debug("Found language archive in game_languages: " + archive.getFileName());
+                logger.debug("Found language archive in game_languages: " + archive.relativize(languages));
                 try {
                     int extracted = extractFromArchive(archive, languages);
-                    if (extracted == 0) {
-                        logger.debug("No .json or .lang files in a lang directory were found in " + archive.getFileName());
-                    }
                     Files.delete(archive);
-                    logger.debug("Extracted " + extracted + " language files from " + archive.getFileName() + " and deleted the file");
+                    if (extracted == 0) logger.warning("No .json or .lang files in a lang directory were found in " + archive.relativize(languages) + "; deleting the file");
+                    else logger.info("Extracted " + extracted + " language files from " + archive.relativize(languages) + " and deleted the file");
                 } catch (IOException exception) {
-                    logger.warning("Failed to extract language files from " + archive.getFileName() + "; keeping the file in game_languages", exception);
+                    logger.warning("Failed to extract language files from " + archive.relativize(languages) + "; keeping the file in game_languages", exception);
                 }
             }
         }
@@ -120,7 +119,7 @@ public class TranslationLoader {
                     String uniqueName = filename.substring(0, extensionIndex) + "-" + suffix++ + filename.substring(extensionIndex);
                     destination = localeDirectory.resolve(uniqueName);
                 }
-                Files.move(file, destination);
+                Files.move(file, destination, StandardCopyOption.REPLACE_EXISTING);
                 logger.debug("Moved loose language file " + filename + " to " + languages.relativize(destination));
             }
         }
@@ -150,15 +149,20 @@ public class TranslationLoader {
     }
 
     private void writeLanguageFile(Path source, Path relative, String entryName, InputStream input, Path languages) throws IOException {
-        String filename = relative.getFileName().toString();
-        int extension = filename.lastIndexOf('.');
+        String fileName = relative.getFileName().toString();
+
+        int extension = fileName.lastIndexOf('.');
         if (extension <= 0) return;
-        String locale = filename.substring(0, extension);
+
+        String locale = fileName.substring(0, extension);
         Path localeDirectory = languages.resolve(locale);
         Files.createDirectories(localeDirectory);
-        String sourceName = source.getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
-        String entryPath = entryName.replace('\\', '_').replace('/', '_').replaceAll("[^a-zA-Z0-9._-]", "_");
-        Files.copy(input, localeDirectory.resolve(sourceName + "_" + entryPath), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+        String sourceName = source.getFileName().toString();
+        String entryPath = entryName.replace('\\', '_').replace('/', '_');
+        String destinationFileName = (sourceName + "_" + entryPath).replaceAll("[^a-zA-Z0-9._-]", "_");
+
+        Files.copy(input, localeDirectory.resolve(destinationFileName), StandardCopyOption.REPLACE_EXISTING);
     }
 
     protected void loadFromFiles(Path folder, TranslationStore<MessageFormat> translationStore) throws IOException {
