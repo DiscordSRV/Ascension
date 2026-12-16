@@ -28,7 +28,7 @@ jobs:
           cache-provider: basic
       - name: Build with Gradle
         run: ./gradlew build --no-daemon
-        env:
+#        env:
 # Discord rejected Gateway Intents for the CI bot.
 #          DISCORDSRV_AUTOTEST_BOT_TOKEN: ${{ secrets.DISCORDSRV_AUTOTEST_BOT_TOKEN }}
 #          DISCORDSRV_AUTOTEST_TEXT_ID: ${{ secrets.DISCORDSRV_AUTOTEST_TEXT_ID }}
