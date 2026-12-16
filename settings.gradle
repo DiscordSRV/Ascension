@@ -11,15 +11,15 @@ pluginManagement {
 }
 
 plugins {
-    id("dev.kikugie.stonecutter") version "0.10-beta.2"
+    id("dev.kikugie.stonecutter") version "0.10.1"
     id("dev.kikugie.loom-back-compat") version "0.4.2"
 }
 
 stonecutter {
     kotlinController = false
 
-    def allFabric = ["1.19.2-fabric", "1.19.3-fabric", "1.19.4-fabric", "1.20.1-fabric", "1.20.2-fabric", "1.20.4-fabric", "1.20.6-fabric", "1.21.1-fabric", "1.21.4-fabric", "1.21.5-fabric", "1.21.6-fabric", "1.21.9-fabric", "1.21.11-fabric", "26.1-fabric", "26.2-fabric", "26.3-fabric"]
-    def allNeoForge = ["1.21.1-neoforge", "1.21.4-neoforge", "1.21.5-neoforge", "1.21.6-neoforge", "1.21.9-neoforge", "1.21.11-neoforge", "26.1-neoforge", "26.2-neoforge", "26.3-neoforge"]
+    def allFabric = ["1.19.2-fabric", "1.19.3-fabric", "1.19.4-fabric", "1.20.1-fabric", "1.20.2-fabric", "1.20.4-fabric", "1.20.6-fabric", "1.21.1-fabric", "1.21.4-fabric", "1.21.5-fabric", "1.21.6-fabric", "1.21.9-fabric", "1.21.11-fabric", "26.1-fabric", "26.2-fabric", "26.3-fabric", "26.4-fabric"]
+    def allNeoForge = ["1.21.1-neoforge", "1.21.4-neoforge", "1.21.5-neoforge", "1.21.6-neoforge", "1.21.9-neoforge", "1.21.11-neoforge", "26.1-neoforge", "26.2-neoforge", "26.3-neoforge", "26.4-neoforge"]
     def activeFabric = allFabric
     def activeNeoForge = allNeoForge
 
@@ -70,7 +70,7 @@ dependencyResolutionManagement {
             plugin('idea-ext', 'org.jetbrains.gradle.plugin.idea-ext').version('1.1.7')
 
             // Run platforms
-            version('runtask', '2.3.1')
+            version('runtask', '3.1.0')
             plugin('run-paper', 'xyz.jpenilla.run-paper').versionRef('runtask')
             plugin('run-velocity', 'xyz.jpenilla.run-velocity').versionRef('runtask')
             plugin('run-waterfall', 'xyz.jpenilla.run-waterfall').versionRef('runtask')
@@ -82,7 +82,7 @@ dependencyResolutionManagement {
 
             // Paper
             library('paperapi-minimum', 'com.destroystokyo.paper', 'paper-api').version('1.16.5-R0.1-SNAPSHOT')
-            library('paperapi-latest', 'io.papermc.paper', 'paper-api').version('26.3.build.3-alpha')
+            library('paperapi-latest', 'io.papermc.paper', 'paper-api').version('26.4.build.61-alpha')
             library('folia', 'dev.folia', 'folia-api').version('26.2.build.7-beta')
 
             // Bungee
@@ -92,8 +92,8 @@ dependencyResolutionManagement {
             library('velocity', 'com.velocitypowered', 'velocity-api').version('3.5.0-SNAPSHOT')
 
             // Modded
-            version('fabric.loom', '1.18-SNAPSHOT')
-            version('neoforge.moddev', '2.0.147')
+            version('fabric.loom', '1.19-SNAPSHOT')
+            version('neoforge.moddev', '2.0.150')
             plugin('fabric-loom', 'fabric-loom').versionRef('fabric.loom')
             plugin('neoforge-moddev', 'net.neoforged.moddev').versionRef('neoforge.moddev')
 
@@ -158,7 +158,7 @@ dependencyResolutionManagement {
 
             // Brigadier & Commodore
             library('brigadier', 'com.mojang', 'brigadier').version('1.0.18')
-            library('commodore', 'me.lucko', 'commodore').version('2.2')
+            library('commodore', 'me.lucko', 'commodore').version('2.3')
 
             // Integrations
             library('luckperms', 'net.luckperms', 'api').version('5.4')

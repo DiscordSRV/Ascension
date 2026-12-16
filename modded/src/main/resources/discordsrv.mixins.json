@@ -3,6 +3,8 @@
   "package": "com.discordsrv.modded.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "CommandAccess",
+    "CommandDispatcherMixin",
     "PlayerAdvancementMixin",
     "PlayerConnectionEventsMixin",
     "ServerPlayerMixin",
