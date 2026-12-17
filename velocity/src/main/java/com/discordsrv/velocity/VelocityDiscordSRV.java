@@ -41,6 +41,7 @@ import com.discordsrv.velocity.player.VelocitySkinProvider;
 import com.discordsrv.velocity.plugin.VelocityPluginManager;
 import com.velocitypowered.api.plugin.PluginContainer;
 import com.velocitypowered.api.proxy.ProxyServer;
+import dev.faststats.FastStatsContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.net.URL;
@@ -111,6 +112,11 @@ public class VelocityDiscordSRV extends AbstractDiscordSRV<DiscordSRVVelocityBoo
 
     public ProxyServer proxy() {
         return bootstrap.proxyServer();
+    }
+
+    @Override
+    public FastStatsContext.Builder metricsFactory() {
+        return bootstrap.velocityMetricsFactory();
     }
 
     @Override
