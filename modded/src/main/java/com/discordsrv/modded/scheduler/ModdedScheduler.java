@@ -24,10 +24,13 @@ import com.discordsrv.modded.ModdedDiscordSRV;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ModdedScheduler extends StandardScheduler implements ServerScheduler {
 
     private final ModdedDiscordSRV discordSRV;
+    private final List<Runnable> tickEndTasks = new CopyOnWriteArrayList<>();
 
     public ModdedScheduler(ModdedDiscordSRV discordSRV) {
         super(discordSRV);
@@ -49,6 +52,29 @@ public class ModdedScheduler extends StandardScheduler implements ServerSchedule
         Duration initialDelay = Duration.ofMillis(ServerScheduler.ticksToMillis(initialTicks));
         Duration rate = Duration.ofMillis(ServerScheduler.ticksToMillis(rateTicks));
         runAtFixedRate(() -> runOnMainThread(task), initialDelay, rate);
+    }
+
+    @Override
+    public void runAtEndOfEachTick(@NotNull Runnable task) {
+        tickEndTasks.add(() -> {
+            try {
+                task.run();
+            } catch (Exception e) {
+                discordSRV.logger().error("Failed to run an end-of-tick task", e);
+            }
+        });
+    }
+
+    public void onServerTickEnd() {
+        for (Runnable task : tickEndTasks) {
+            task.run();
+        }
+    }
+
+    @Override
+    public void shutdown() {
+        tickEndTasks.clear();
+        super.shutdown();
     }
 
     @Override

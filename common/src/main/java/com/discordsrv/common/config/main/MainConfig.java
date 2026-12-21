@@ -142,6 +142,14 @@ public abstract class MainConfig implements Config {
     @Order(500)
     public List<ConsoleConfig> console = new ArrayList<>(Collections.singleton(new ConsoleConfig()));
 
+    @Order(510)
+    @Comment("Server-only alerts for stalled ticks. Add an entry for each timeout and Discord destination.")
+    public List<ServerWatchdogConfig> serverWatchdog = new ArrayList<>(Collections.singletonList(new ServerWatchdogConfig()));
+
+    @Order(520)
+    @Comment("Server-only alerts for sustained low TPS. Add an entry for each threshold and Discord destination.")
+    public List<ServerTpsWarningConfig> tpsWarning = new ArrayList<>(Collections.singletonList(new ServerTpsWarningConfig()));
+
     // "Sync" features
 
     @Comment("""

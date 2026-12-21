@@ -19,16 +19,30 @@
 package com.discordsrv.bukkit.scheduler;
 
 import com.discordsrv.bukkit.BukkitDiscordSRV;
+import com.discordsrv.common.util.ReflectionUtil;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ProxiedCommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
 
 public class FoliaScheduler extends BukkitScheduler {
 
     public FoliaScheduler(BukkitDiscordSRV discordSRV) {
         super(discordSRV);
+    }
+
+    @Override
+    public void runAtEndOfEachTick(@NotNull Runnable task) {
+        if (!ReflectionUtil.classExists("io.papermc.paper.threadedregions.RegionizedServer")) {
+            super.runAtEndOfEachTick(task);
+            return;
+        }
+
+        discordSRV.server().getGlobalRegionScheduler().runAtFixedRate(
+                discordSRV.plugin(), scheduled -> task.run(), 1, 1
+        );
     }
 
     @Override

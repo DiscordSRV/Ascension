@@ -29,7 +29,6 @@ import com.discordsrv.common.config.configurate.manager.abstraction.ServerConfig
 import com.discordsrv.common.config.connection.ConnectionConfig;
 import com.discordsrv.common.config.messages.MessagesConfig;
 import com.discordsrv.common.core.debug.data.OnlineMode;
-import com.discordsrv.common.core.scheduler.StandardScheduler;
 import com.discordsrv.modded.scheduler.ModdedScheduler;
 import com.discordsrv.common.feature.messageforwarding.game.MinecraftToDiscordChatModule;
 import com.discordsrv.modded.command.game.ModdedGameCommandExecutionHelper;
@@ -142,7 +141,7 @@ public class ModdedDiscordSRV extends AbstractDiscordSRV<DiscordSRVModdedBootstr
     }
 
     @Override
-    public StandardScheduler scheduler() {
+    public ModdedScheduler scheduler() {
         return scheduler;
     }
 

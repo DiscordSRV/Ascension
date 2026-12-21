@@ -16,36 +16,39 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package com.discordsrv.common.config.main.channels.server;
+package com.discordsrv.common.config.main;
 
 import com.discordsrv.api.discord.entity.message.SendableDiscordMessage;
 import com.discordsrv.api.discord.entity.message.SendableDiscordMessageTemplate;
-import com.discordsrv.common.config.main.generic.IMessageConfig;
+import com.discordsrv.common.core.scheduler.ServerScheduler;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 import org.spongepowered.configurate.objectmapping.meta.Comment;
 
 @ConfigSerializable
-public class ServerWatchdogConfig implements IMessageConfig {
+public class ServerTpsWarningConfig extends AbstractServerAlertConfig {
 
-    @Comment("Whether the server watchdog is enabled")
-    public boolean enabled = false;
+    @Comment("Warn when measured ticks per second stay below this value (greater than 0 and at most 20)")
+    public double threshold = 15;
 
-    @Comment("How many seconds of no server ticks before the watchdog message triggers")
-    public int timeoutSeconds = 60;
+    @Comment("How many seconds TPS must stay below the threshold before warning (minimum 1)")
+    public int durationSeconds = 30;
 
     @Comment("""
             Placeholders:
-            %watchdog_timeout% - How long the server has not ticked for
-            %watchdog_date:'timestamp'% - The time the watchdog triggered""")
+            %watchdog_tps% - Measured ticks per second
+            %watchdog_tps_threshold% - Configured TPS threshold
+            %watchdog_elapsed% - Measured seconds below the threshold
+            %watchdog_date:'timestamp'% - The time the warning triggered""")
     public SendableDiscordMessageTemplate format = new SendableDiscordMessageTemplate(
             SendableDiscordMessage.builder().setContent(
-                    ":warning: **Server watchdog triggered:** The server has not ticked for %watchdog_timeout% seconds at %watchdog_date:'timestamp'%"
+                    ":warning: **Low server TPS:** TPS is %watchdog_tps% and has been below "
+                    + "%watchdog_tps_threshold% for %watchdog_elapsed% seconds."
             )
     );
 
     @Override
     public boolean enabled() {
-        return enabled;
+        return enabled && threshold > 0 && threshold <= ServerScheduler.TICKS_PER_SECOND;
     }
 
     @Override

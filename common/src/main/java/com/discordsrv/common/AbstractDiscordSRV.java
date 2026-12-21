@@ -78,7 +78,6 @@ import com.discordsrv.common.exception.StorageException;
 import com.discordsrv.common.feature.*;
 import com.discordsrv.common.feature.bansync.BanSyncModule;
 import com.discordsrv.common.feature.channel.ChannelLockingModule;
-import com.discordsrv.common.feature.messageforwarding.game.ServerWatchdogModule;
 import com.discordsrv.common.feature.channel.ChannelUpdaterModule;
 import com.discordsrv.common.feature.channel.global.GlobalChannelLookupModule;
 import com.discordsrv.common.feature.console.ConsoleModule;
@@ -95,6 +94,8 @@ import com.discordsrv.common.feature.messageforwarding.game.*;
 import com.discordsrv.common.feature.mutesync.MuteSyncModule;
 import com.discordsrv.common.feature.nicknamesync.NicknameSyncModule;
 import com.discordsrv.common.feature.onlinerole.OnlineRoleModule;
+import com.discordsrv.common.feature.servermonitoring.ServerTpsWarningModule;
+import com.discordsrv.common.feature.servermonitoring.ServerWatchdogModule;
 import com.discordsrv.common.helper.ChannelConfigHelper;
 import com.discordsrv.common.helper.DestinationLookupHelper;
 import com.discordsrv.common.helper.TemporaryLocalData;
@@ -774,6 +775,7 @@ public abstract class AbstractDiscordSRV<
             registerModule(AdvancementMessageModule::new);
             registerModule(DeathMessageModule::new);
             registerModule(ServerWatchdogModule::new);
+            registerModule(ServerTpsWarningModule::new);
         }
 
         // Integrations

@@ -36,6 +36,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.fml.loading.VersionInfo;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.*;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.apache.logging.log4j.LogManager;
 
 import java.io.IOException;
@@ -96,6 +97,11 @@ public class DiscordSRVNeoForgeBootstrap extends AbstractBootstrap implements Di
             return;
         }
         this.discordSRV.runServerStarted();
+    }
+
+    @SubscribeEvent()
+    public void onServerTickEnd(ServerTickEvent.Post event) {
+        if (this.discordSRV != null) this.discordSRV.scheduler().onServerTickEnd();
     }
 
     @SubscribeEvent()

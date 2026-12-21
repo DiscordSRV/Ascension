@@ -25,10 +25,12 @@ package com.discordsrv.api.events.message.preprocess.game;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.time.ZonedDateTime;
 
 /**
  * A server watchdog message was received and will be processed by DiscordSRV.
+ * Integrations can publish this event to forward a stall alert to configured watchdog destinations.
  * <p>
  * Order of events:
  * <ul>
@@ -41,6 +43,8 @@ public class WatchdogMessagePreProcessEvent extends AbstractGameMessagePreProces
 
     private int timeout;
     private ZonedDateTime triggeredAt;
+    private final ZonedDateTime lastTickAt;
+    private final Duration elapsed;
 
     public WatchdogMessagePreProcessEvent(
             @Nullable Object triggeringEvent,
@@ -50,17 +54,40 @@ public class WatchdogMessagePreProcessEvent extends AbstractGameMessagePreProces
         this(triggeringEvent, timeout, triggeredAt, false);
     }
 
+    /**
+     * Creates a stall alert with a last tick and elapsed time estimated from the timeout.
+     */
     public WatchdogMessagePreProcessEvent(
             @Nullable Object triggeringEvent,
             int timeout,
             ZonedDateTime triggeredAt,
             boolean cancelled
     ) {
+        this(triggeringEvent, timeout, triggeredAt, triggeredAt.minusSeconds(timeout), Duration.ofSeconds(timeout), cancelled);
+    }
+
+    /**
+     * Creates a stall alert with measured elapsed time and, when available, a recorded last tick.
+     */
+    public WatchdogMessagePreProcessEvent(
+            @Nullable Object triggeringEvent, int timeout, ZonedDateTime triggeredAt, @Nullable ZonedDateTime lastTickAt,
+            Duration elapsed
+    ) {
+        this(triggeringEvent, timeout, triggeredAt, lastTickAt, elapsed, false);
+    }
+
+    private WatchdogMessagePreProcessEvent(
+            @Nullable Object triggeringEvent, int timeout, ZonedDateTime triggeredAt, @Nullable ZonedDateTime lastTickAt,
+            Duration elapsed, boolean cancelled
+    ) {
         super(triggeringEvent, cancelled, null, null);
         this.timeout = timeout;
         this.triggeredAt = triggeredAt;
+        this.lastTickAt = lastTickAt;
+        this.elapsed = elapsed;
     }
 
+    /** The configured stall timeout in seconds. */
     public int getTimeout() {
         return timeout;
     }
@@ -75,5 +102,16 @@ public class WatchdogMessagePreProcessEvent extends AbstractGameMessagePreProces
 
     public void setTriggeredAt(ZonedDateTime triggeredAt) {
         this.triggeredAt = triggeredAt;
+    }
+
+    /** The last tick associated with the alert, or {@code null} if monitoring started without observing a tick. */
+    @Nullable
+    public ZonedDateTime getLastTickAt() {
+        return lastTickAt;
+    }
+
+    /** The elapsed time since the last observed tick or, if none was observed, since monitoring began. */
+    public Duration getElapsed() {
+        return elapsed;
     }
 }
