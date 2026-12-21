@@ -19,6 +19,7 @@
 package com.discordsrv.common.feature.linking.requirelinking;
 
 import com.discordsrv.api.eventbus.Subscribe;
+import com.discordsrv.api.events.linking.AccountLinkedEvent;
 import com.discordsrv.api.events.linking.AccountUnlinkedEvent;
 import com.discordsrv.api.reload.ReloadResult;
 import com.discordsrv.api.task.Task;
@@ -44,13 +45,13 @@ import com.discordsrv.common.feature.linking.requirelinking.requirement.type.Min
 import com.discordsrv.common.helper.Someone;
 import com.discordsrv.common.util.ComponentUtil;
 import net.kyori.adventure.text.Component;
+import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 
 import java.util.*;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 public abstract class RequiredLinkingModule<T extends DiscordSRV> extends AbstractModule<T> {
@@ -251,18 +252,14 @@ public abstract class RequiredLinkingModule<T extends DiscordSRV> extends Abstra
             String playerName,
             boolean join
     ) {
-        return getBlockReasonForRequirementGroups(
-                config,
-                Collections.singletonList(additionalRequirements),
-                playerUUID,
-                playerName,
-                join
-        );
+        return getLinkingBlock(config, additionalRequirements, List.of(), playerUUID, playerName, join)
+                .thenApply(block -> block == null ? null : block.getLeft());
     }
 
-    protected Task<Component> getBlockReasonForRequirementGroups(
+    protected Task<Pair<Component, Boolean>> getLinkingBlock(
             RequirementsConfig config,
-            List<List<ParsedRequirements>> requirementGroups,
+            List<ParsedRequirements> additionalRequirements,
+            List<ParsedRequirements> targetRequirements,
             UUID playerUUID,
             String playerName,
             boolean join
@@ -279,49 +276,61 @@ public abstract class RequiredLinkingModule<T extends DiscordSRV> extends Abstra
             Component message = ComponentUtil.fromAPI(
                     discordSRV.messagesConfig().unableToCheckLinkingStatus.minecraft().textBuilder().build()
             );
-            return Task.completed(message);
+            return Task.completed(Pair.of(message, false));
         }
 
         return linkProvider.query(playerUUID, true).then(link -> {
             if (link.isEmpty()) {
                 // User is not linked
                 return linkProvider.getLinkingInstructions(playerName, playerUUID, null, join ? "join" : "freeze")
-                        .thenApply(ComponentUtil::fromAPI);
+                        .thenApply(message -> Pair.of(ComponentUtil.fromAPI(message), false));
             }
 
             long userId = link.get().userId();
-            if (requirementGroups.stream().allMatch(List::isEmpty)) {
-                // No additional requirements: let them through
-                return Task.completed(null);
-            }
-
-            List<Task<Boolean>> groupChecks = new ArrayList<>();
-            for (List<ParsedRequirements> group : requirementGroups) {
-                if (group.isEmpty()) {
-                    continue;
+            return passesAdditionalRequirements(additionalRequirements, playerUUID, playerName, userId).then(passed -> {
+                if (!passed) {
+                    return Task.completed(Pair.of(discordSRV.messagesConfig().failedRequirements.asComponent(), false));
                 }
 
-                AtomicBoolean groupPassed = new AtomicBoolean(false);
-                Task<Void> groupPass = new Task<>();
-                List<Task<Boolean>> checks = new ArrayList<>();
-                for (ParsedRequirements requirement : group) {
-                    checks.add(requirement.predicate().apply(Someone.of(discordSRV, playerUUID, userId))
-                            .thenApply(passed -> {
-                                if (passed) {
-                                    groupPassed.set(true);
-                                    groupPass.complete(null);
-                                }
-                                return passed;
-                            })
-                            .whenFailed(t -> logger().debug("Check \"" + requirement.input() + "\" failed for " + playerName + " / " + Long.toUnsignedString(userId), t)));
-                }
-
-                groupChecks.add(Task.anyOf(groupPass, Task.allOf(checks)).thenApply(ignored -> groupPassed.get()));
-            }
-
-            return Task.allOf(groupChecks).thenApply(results ->
-                    results.stream().allMatch(Boolean::booleanValue) ? null : discordSRV.messagesConfig().failedRequirements.asComponent()
-            );
+                return passesAdditionalRequirements(targetRequirements, playerUUID, playerName, userId).thenApply(targetPassed ->
+                        targetPassed ? null : Pair.of(discordSRV.messagesConfig().failedRequirements.asComponent(), true)
+                );
+            });
         });
+    }
+
+    private Task<Boolean> passesAdditionalRequirements(
+            List<ParsedRequirements> requirements,
+            UUID playerUUID,
+            String playerName,
+            long userId
+    ) {
+        if (requirements.isEmpty()) {
+            return Task.completed(true);
+        }
+
+        Task<Boolean> groupPass = new Task<>();
+        List<Task<Boolean>> checks = new ArrayList<>();
+        for (ParsedRequirements requirement : requirements) {
+            checks.add(requirement.predicate().apply(Someone.of(discordSRV, playerUUID, userId))
+                    .whenSuccessful(passed -> {
+                        if (passed) {
+                            groupPass.complete(true);
+                        }
+                    })
+                    .whenFailed(t -> logger().debug("Check \"" + requirement.input() + "\" failed for " + playerName + " / " + Long.toUnsignedString(userId), t)));
+        }
+
+        return Task.anyOf(groupPass, Task.allOf(checks).thenApply(results -> results.contains(true)));
+    }
+
+    @Subscribe
+    public void onAccountLinked(AccountLinkedEvent event) {
+        IPlayer player = discordSRV.playerProvider().player(event.getPlayerUUID());
+        if (player == null) {
+            return;
+        }
+
+        recheck(player);
     }
 }

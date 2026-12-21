@@ -33,8 +33,8 @@ public class ProxyRequiredLinkingConfig extends RequiredLinkingConfig {
         put("example", new TargetRequirementConfig());
     }};
 
-    @Comment("The server that will be used as a default to send players to if they are blocked from joining the target destination.\n" +
-            "If this is left blank, players will be kicked instead of sent to a default server.")
+    @Comment("The server to send players to if a recheck finds they no longer meet their current server's linking requirements.\n" +
+            "If this is left blank, players who fail a recheck will be kicked. Players who fail proxy requirements are always kicked.")
     public String lobbyServer = "";
 
     @ConfigSerializable

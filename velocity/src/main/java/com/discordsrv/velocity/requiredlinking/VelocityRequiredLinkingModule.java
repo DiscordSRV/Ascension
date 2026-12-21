@@ -30,14 +30,9 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
-
 public class VelocityRequiredLinkingModule extends ProxyRequireLinkingModule<VelocityDiscordSRV> {
 
     private final VelocityDiscordSRV discordSRV;
-    private RegisteredServer lobbyServer;
-
     public VelocityRequiredLinkingModule(VelocityDiscordSRV discordSRV) {
         super(discordSRV);
         this.discordSRV = discordSRV;
@@ -56,15 +51,6 @@ public class VelocityRequiredLinkingModule extends ProxyRequireLinkingModule<Vel
     }
 
     @Override
-    public void reload() {
-        super.reload();
-        lobbyServer = discordSRV.proxy().getAllServers().stream()
-                .filter(server -> server.getServerInfo().getName().equalsIgnoreCase(config().lobbyServer))
-                .findFirst()
-                .orElse(null);
-    }
-
-    @Override
     public ProxyRequiredLinkingConfig config() {
         return discordSRV.config().requiredLinking;
     }
@@ -77,13 +63,13 @@ public class VelocityRequiredLinkingModule extends ProxyRequireLinkingModule<Vel
     @Override
     protected void sendToDefaultServer(IPlayer player, Component message) {
         VelocityPlayer velocityPlayer = (VelocityPlayer) player;
-        if (config().lobbyServer.isBlank()) {
-            velocityPlayer.kick(message);
-            return;
-        }
-
+        String lobby = config().lobbyServer;
+        RegisteredServer lobbyServer = discordSRV.proxy().getAllServers().stream()
+                .filter(server -> server.getServerInfo().getName().equalsIgnoreCase(lobby))
+                .findFirst()
+                .orElse(null);
         if (lobbyServer == null) {
-            logger().error("Failed to send player to lobby server " + config().lobbyServer + ": Lobby server is not registered");
+            logger().error("Failed to send player to lobby server " + lobby + ": Lobby server is not registered");
             velocityPlayer.kick(message);
             return;
         }
@@ -106,49 +92,30 @@ public class VelocityRequiredLinkingModule extends ProxyRequireLinkingModule<Vel
                 .orElse(null);
     }
 
-    @Subscribe
-    public void onServerRegistered(RegisteredServer server) {
-        if (server.getServerInfo().getName().equalsIgnoreCase(config().lobbyServer)) lobbyServer = server;
-    }
-
-    @Subscribe
-    public void onServerUnregistered(RegisteredServer server) {
-        if (server.getServerInfo().equals(lobbyServer.getServerInfo())) lobbyServer = null;
-    }
-
-    @Subscribe
+    @Subscribe(priority = Short.MIN_VALUE)
     public EventTask onServerPreConnect(ServerPreConnectEvent event) {
-        String targetServer = event.getOriginalServer().getServerInfo().getName();
-        boolean initialJoin = event.getPreviousServer() == null;
-        VelocityPlayer player = discordSRV.playerProvider().player(event.getPlayer().getUniqueId());
+        RegisteredServer target = event.getResult().getServer().orElse(null);
+        if (target == null) {
+            return null;
+        }
 
-        CompletableFuture<Void> check = getBlockReason(
+        boolean initialJoin = event.getPreviousServer() == null;
+        return EventTask.resumeWhenComplete(getLinkingBlock(
                 event.getPlayer().getUniqueId(),
                 event.getPlayer().getUsername(),
-                targetServer,
+                target.getServerInfo().getName(),
                 initialJoin
-        ).getFuture().thenAccept((component) -> {
-            if (component == null) {
+        ).whenSuccessful(block -> {
+            if (block == null) {
                 return;
             }
 
-            RegisteredServer lobby = discordSRV.proxy().getAllServers().stream()
-                    .filter(server -> server.getServerInfo().getName().equalsIgnoreCase(config().lobbyServer))
-                    .findFirst()
-                    .orElse(null);
-            if (lobby != null && !lobby.getServerInfo().getName().equalsIgnoreCase(targetServer) // If the target server is not the lobby server,
-                    && (currentServerName(player) == null || !Objects.requireNonNull(currentServerName(player)).equalsIgnoreCase(lobby.getServerInfo().getName())) // And the player is not already on the lobby server,
-            ) {
-                // We send them to the lobby server instead of denying the connection.
-                event.setResult(ServerPreConnectEvent.ServerResult.allowed(lobby));
+            event.setResult(ServerPreConnectEvent.ServerResult.denied());
+            if (initialJoin || !block.getRight()) {
+                event.getPlayer().disconnect(block.getLeft());
             } else {
-                event.setResult(ServerPreConnectEvent.ServerResult.denied());
+                event.getPlayer().sendMessage(block.getLeft());
             }
-            if (player != null) {
-                player.sendMessage(component);
-            }
-        });
-
-        return EventTask.resumeWhenComplete(check);
+        }).getFuture());
     }
 }

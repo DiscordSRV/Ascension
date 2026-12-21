@@ -19,17 +19,25 @@
 package com.discordsrv.bungee.requiredlinking;
 
 import com.discordsrv.bungee.BungeeDiscordSRV;
+import com.discordsrv.bungee.component.util.BungeeComponentUtil;
 import com.discordsrv.bungee.player.BungeePlayer;
 import com.discordsrv.common.abstraction.player.IPlayer;
 import com.discordsrv.common.config.main.linking.ProxyRequiredLinkingConfig;
 import com.discordsrv.common.feature.linking.requirelinking.ProxyRequireLinkingModule;
 import net.kyori.adventure.text.Component;
+import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.config.ServerInfo;
+import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.connection.Server;
-import net.md_5.bungee.api.event.ServerSwitchEvent;
+import net.md_5.bungee.api.event.ServerConnectEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
+import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class BungeeRequiredLinkingModule extends ProxyRequireLinkingModule<BungeeDiscordSRV> implements Listener {
 
@@ -57,14 +65,35 @@ public class BungeeRequiredLinkingModule extends ProxyRequireLinkingModule<Bunge
         super.disable();
     }
 
-    @EventHandler
-    public void onServerSwitch(ServerSwitchEvent event) {
+    @EventHandler(priority = Byte.MAX_VALUE)
+    public void onServerConnect(ServerConnectEvent event) {
+        if (event.isCancelled()) {
+            return;
+        }
+
+        ProxiedPlayer player = event.getPlayer();
+        boolean initialJoin = player.getServer() == null;
         try {
-            BungeePlayer player = discordSRV.playerProvider().player(event.getPlayer());
-            String targetServer = event.getPlayer().getServer().getInfo().getName();
-            checkRequirements(player, targetServer, event.getFrom() == null);
-        } catch (Throwable throwable) {
-            logger().error("Failed to check required linking after a Bungee server switch", throwable);
+            // BungeeCord reads the cancellation state as soon as the listener returns.
+            Pair<Component, Boolean> block = getLinkingBlock(player.getUniqueId(), player.getName(), event.getTarget().getName(), initialJoin)
+                    .get(5, TimeUnit.SECONDS);
+            if (block == null) {
+                return;
+            }
+
+            event.setCancelled(true);
+            BaseComponent message = BungeeComponentUtil.toBungee(block.getLeft());
+            if (initialJoin || !block.getRight()) {
+                player.disconnect(message);
+            } else {
+                player.sendMessage(message);
+            }
+        } catch (InterruptedException | ExecutionException | TimeoutException exception) {
+            if (exception instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            event.setCancelled(true);
+            player.disconnect(BungeeComponentUtil.toBungee(verificationFailed(player.getName(), exception)));
         }
     }
 
