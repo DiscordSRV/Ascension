@@ -94,6 +94,8 @@ import com.discordsrv.common.feature.messageforwarding.game.*;
 import com.discordsrv.common.feature.mutesync.MuteSyncModule;
 import com.discordsrv.common.feature.nicknamesync.NicknameSyncModule;
 import com.discordsrv.common.feature.onlinerole.OnlineRoleModule;
+import com.discordsrv.common.feature.servermonitoring.ServerTpsWarningModule;
+import com.discordsrv.common.feature.servermonitoring.ServerWatchdogModule;
 import com.discordsrv.common.helper.ChannelConfigHelper;
 import com.discordsrv.common.helper.DestinationLookupHelper;
 import com.discordsrv.common.helper.TemporaryLocalData;
@@ -772,6 +774,8 @@ public abstract class AbstractDiscordSRV<
         if (serverType() == ServerType.SERVER) {
             registerModule(AdvancementMessageModule::new);
             registerModule(DeathMessageModule::new);
+            registerModule(ServerWatchdogModule::new);
+            registerModule(ServerTpsWarningModule::new);
         }
 
         // Integrations

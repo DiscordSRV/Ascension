@@ -96,4 +96,13 @@ public interface ServerScheduler extends Scheduler {
      */
     void runOnMainThreadAtFixedRateInTicks(@NotNull Runnable task, int initialTicks, int rateTicks);
 
+    /**
+     * Runs a task at the end of each server tick where the platform provides a tick-end hook.
+     * Platforms without a tick-end hook run it once per tick on the server's tick thread.
+     *
+     * @param task the task
+     */
+    default void runAtEndOfEachTick(@NotNull Runnable task) {
+        runOnMainThreadAtFixedRateInTicks(task, 1);
+    }
 }

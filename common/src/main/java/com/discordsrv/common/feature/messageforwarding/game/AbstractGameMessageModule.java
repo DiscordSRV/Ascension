@@ -33,6 +33,7 @@ import com.discordsrv.common.DiscordSRV;
 import com.discordsrv.common.abstraction.player.IPlayer;
 import com.discordsrv.common.config.main.channels.base.BaseChannelConfig;
 import com.discordsrv.common.config.main.channels.base.IChannelConfig;
+import com.discordsrv.common.config.main.generic.DestinationConfig;
 import com.discordsrv.common.config.main.generic.IMessageConfig;
 import com.discordsrv.common.core.logging.NamedLogger;
 import com.discordsrv.common.core.module.type.AbstractModule;
@@ -79,7 +80,8 @@ public abstract class AbstractGameMessageModule<
     @Override
     public boolean isEnabled() {
         for (BaseChannelConfig channelConfig : discordSRV.channelConfig().getAllChannels()) {
-            if (mapConfig(channelConfig).enabled()) {
+            T config = mapConfig(channelConfig);
+            if (config != null && config.enabled()) {
                 return true;
             }
         }
@@ -90,7 +92,7 @@ public abstract class AbstractGameMessageModule<
         return mapConfig(channelConfig);
     }
 
-    public abstract T mapConfig(BaseChannelConfig channelConfig);
+    public abstract @Nullable T mapConfig(BaseChannelConfig channelConfig);
 
     protected abstract POST createPostProcessEvent(
             PRE preEvent,
@@ -142,7 +144,7 @@ public abstract class AbstractGameMessageModule<
             @Nullable GameChannel channel
     ) {
         T moduleConfig = mapConfig(event, config);
-        if (!moduleConfig.enabled()) {
+        if (moduleConfig == null || !moduleConfig.enabled()) {
             return null;
         }
 
@@ -151,20 +153,31 @@ public abstract class AbstractGameMessageModule<
             return null;
         }
 
+        return forwardToDestination(event, player, moduleConfig, channelConfig.destination(), config, channel);
+    }
+
+    protected final Task<Void> forwardToDestination(
+            @Nullable PRE event,
+            @Nullable IPlayer player,
+            T moduleConfig,
+            DestinationConfig destination,
+            Object configContext,
+            @Nullable GameChannel channel
+    ) {
         SendableDiscordMessage.Builder format = moduleConfig.format().use();
         if (format == null || format.isEmpty()) {
             logger().debug("Message" + (channel != null ? " from " + GameChannel.toString(channel) : "") + " skipped, format is empty");
             return Task.completed(null);
         }
 
-        return discordSRV.destinations().lookupDestination(channelConfig.destination(), true, false).then(result -> {
+        return discordSRV.destinations().lookupDestination(destination, true, false).then(result -> {
             if (result.anyErrors()) {
                 logger().error(result.compositeError(
                         "Failed to forward message" + (channel != null ? " from " + GameChannel.toString(channel) : "") + " to some channels"));
             }
 
             List<Object> contexts = new ArrayList<>();
-            contexts.add(config);
+            contexts.add(configContext);
             contexts.add(player);
             contexts.add(channel);
             if (event != null) {
@@ -204,7 +217,8 @@ public abstract class AbstractGameMessageModule<
         POST postProcessEvent = createPostProcessEvent(event, player, channels, discordMessage);
         if (postProcessEvent != null) {
             discordSRV.eventBus().publish(postProcessEvent);
-            if (checkCancellation(postProcessEvent)) {
+            if (postProcessEvent.isCancelled()) {
+                logger().debug(postProcessEvent + " was canceled");
                 return Task.completed(null);
             }
             discordMessage = postProcessEvent.getMessage();

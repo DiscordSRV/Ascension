@@ -28,6 +28,9 @@ import com.discordsrv.common.util.function.CheckedRunnable;
 import com.discordsrv.common.util.function.CheckedSupplier;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.NotNull;
@@ -66,6 +69,22 @@ public class BukkitScheduler extends StandardScheduler implements ServerSchedule
     @Override
     public void runOnMainThreadAtFixedRateInTicks(@NotNull Runnable task, int initialTicks, int rateTicks) {
         checkDisable(task, (server, plugin) -> server.getScheduler().runTaskTimer(plugin, task, initialTicks, rateTicks));
+    }
+
+    @Override
+    public void runAtEndOfEachTick(@NotNull Runnable task) {
+        Class<? extends Event> tickEndEvent;
+        try {
+            tickEndEvent = Class.forName("com.destroystokyo.paper.event.server.ServerTickEndEvent").asSubclass(Event.class);
+        } catch (ClassNotFoundException ignored) {
+            ServerScheduler.super.runAtEndOfEachTick(task);
+            return;
+        }
+
+        Listener listener = new Listener() {};
+        discordSRV.server().getPluginManager().registerEvent(
+                tickEndEvent, listener, EventPriority.MONITOR, (registered, event) -> task.run(), discordSRV.plugin()
+        );
     }
 
     @Override

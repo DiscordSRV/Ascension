@@ -27,6 +27,7 @@ import dev.vankka.mcdependencydownload.fabric.classpath.FabricClasspathAppender;
 import net.minecraft.server.MinecraftServer;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.impl.FabricLoaderImpl;
@@ -81,6 +82,10 @@ public class DiscordSRVFabricBootstrap implements DedicatedServerModInitializer,
                 return;
             }
             this.discordSRV.runServerStarted();
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(minecraftServer -> {
+            if (this.discordSRV != null) this.discordSRV.scheduler().onServerTickEnd();
         });
 
         ServerLifecycleEvents.SERVER_STOPPING.register(minecraftServer -> {
