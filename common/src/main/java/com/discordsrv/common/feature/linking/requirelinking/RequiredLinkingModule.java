@@ -19,6 +19,7 @@
 package com.discordsrv.common.feature.linking.requirelinking;
 
 import com.discordsrv.api.eventbus.Subscribe;
+import com.discordsrv.api.events.linking.AccountLinkedEvent;
 import com.discordsrv.api.events.linking.AccountUnlinkedEvent;
 import com.discordsrv.api.reload.ReloadResult;
 import com.discordsrv.api.task.Task;
@@ -44,6 +45,7 @@ import com.discordsrv.common.feature.linking.requirelinking.requirement.type.Min
 import com.discordsrv.common.helper.Someone;
 import com.discordsrv.common.util.ComponentUtil;
 import net.kyori.adventure.text.Component;
+import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 
 import java.util.*;
@@ -250,6 +252,18 @@ public abstract class RequiredLinkingModule<T extends DiscordSRV> extends Abstra
             String playerName,
             boolean join
     ) {
+        return getLinkingBlock(config, additionalRequirements, List.of(), playerUUID, playerName, join)
+                .thenApply(block -> block == null ? null : block.getLeft());
+    }
+
+    protected Task<Pair<Component, Boolean>> getLinkingBlock(
+            RequirementsConfig config,
+            List<ParsedRequirements> additionalRequirements,
+            List<ParsedRequirements> targetRequirements,
+            UUID playerUUID,
+            String playerName,
+            boolean join
+    ) {
         if (storageBypass.contains(playerUUID) || config.bypassUUIDs.contains(playerUUID.toString())) {
             // Bypasses: let them through
             logger().debug("Player " + playerName + " is bypassing required linking requirements");
@@ -262,47 +276,61 @@ public abstract class RequiredLinkingModule<T extends DiscordSRV> extends Abstra
             Component message = ComponentUtil.fromAPI(
                     discordSRV.messagesConfig().unableToCheckLinkingStatus.minecraft().textBuilder().build()
             );
-            return Task.completed(message);
+            return Task.completed(Pair.of(message, false));
         }
 
         return linkProvider.query(playerUUID, true).then(link -> {
-            if (!link.isPresent()) {
+            if (link.isEmpty()) {
                 // User is not linked
                 return linkProvider.getLinkingInstructions(playerName, playerUUID, null, join ? "join" : "freeze")
-                        .thenApply(ComponentUtil::fromAPI);
+                        .thenApply(message -> Pair.of(ComponentUtil.fromAPI(message), false));
             }
 
             long userId = link.get().userId();
-            if (additionalRequirements.isEmpty()) {
-                // No additional requirements: let them through
-                return Task.completed(null);
-            }
-
-            Task<Void> pass = new Task<>();
-            List<Task<Boolean>> all = new ArrayList<>();
-
-            for (ParsedRequirements requirement : additionalRequirements) {
-                Task<Boolean> future = requirement.predicate().apply(Someone.of(discordSRV, playerUUID, userId));
-
-                all.add(future.thenApply(val -> {
-                    if (val) {
-                        pass.complete(null);
-                    }
-                    return val;
-                }).whenFailed(t -> logger().debug("Check \"" + requirement.input() + "\" failed for "
-                                       + playerName + " / " + Long.toUnsignedString(userId), t)));
-            }
-
-            // Complete when at least one passes or all of them completed
-            return Task.anyOf(pass, Task.allOf(all)).thenApply(v -> {
-                if (pass.isDone()) {
-                    // One of the futures passed: let them through
-                    return null;
+            return passesAdditionalRequirements(additionalRequirements, playerUUID, playerName, userId).then(passed -> {
+                if (!passed) {
+                    return Task.completed(Pair.of(discordSRV.messagesConfig().failedRequirements.asComponent(), false));
                 }
 
-                // None of the futures passed: additional requirements not met
-                return discordSRV.messagesConfig().failedRequirements.asComponent();
+                return passesAdditionalRequirements(targetRequirements, playerUUID, playerName, userId).thenApply(targetPassed ->
+                        targetPassed ? null : Pair.of(discordSRV.messagesConfig().failedRequirements.asComponent(), true)
+                );
             });
         });
+    }
+
+    private Task<Boolean> passesAdditionalRequirements(
+            List<ParsedRequirements> requirements,
+            UUID playerUUID,
+            String playerName,
+            long userId
+    ) {
+        if (requirements.isEmpty()) {
+            return Task.completed(true);
+        }
+
+        Task<Boolean> groupPass = new Task<>();
+        List<Task<Boolean>> checks = new ArrayList<>();
+        for (ParsedRequirements requirement : requirements) {
+            checks.add(requirement.predicate().apply(Someone.of(discordSRV, playerUUID, userId))
+                    .whenSuccessful(passed -> {
+                        if (passed) {
+                            groupPass.complete(true);
+                        }
+                    })
+                    .whenFailed(t -> logger().debug("Check \"" + requirement.input() + "\" failed for " + playerName + " / " + Long.toUnsignedString(userId), t)));
+        }
+
+        return Task.anyOf(groupPass, Task.allOf(checks).thenApply(results -> results.contains(true)));
+    }
+
+    @Subscribe
+    public void onAccountLinked(AccountLinkedEvent event) {
+        IPlayer player = discordSRV.playerProvider().player(event.getPlayerUUID());
+        if (player == null) {
+            return;
+        }
+
+        recheck(player);
     }
 }

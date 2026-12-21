@@ -115,16 +115,6 @@ public abstract class ServerRequireLinkingModule<T extends DiscordSRV> extends R
     protected abstract void changeToSpectator(IPlayer player);
     protected abstract void removeFromSpectator(IPlayer player);
 
-    @Subscribe
-    public void onAccountLinked(AccountLinkedEvent event) {
-        IPlayer player = discordSRV.playerProvider().player(event.getPlayerUUID());
-        if (player == null) {
-            return;
-        }
-
-        recheck(player);
-    }
-
     protected void freeze(IPlayer player, Component blockReason) {
         frozen.put(player.uniqueId(), blockReason);
         player.sendMessage(blockReason);

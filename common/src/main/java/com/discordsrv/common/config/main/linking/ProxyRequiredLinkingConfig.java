@@ -19,6 +19,7 @@
 package com.discordsrv.common.config.main.linking;
 
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
+import org.spongepowered.configurate.objectmapping.meta.Comment;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +32,10 @@ public class ProxyRequiredLinkingConfig extends RequiredLinkingConfig {
     public Map<String, TargetRequirementConfig> serverRequirements = new HashMap<>() {{
         put("example", new TargetRequirementConfig());
     }};
+
+    @Comment("The server to send players to if a recheck finds they no longer meet their current server's linking requirements.\n" +
+            "If this is left blank, players who fail a recheck will be kicked. Players who fail proxy requirements are always kicked.")
+    public String lobbyServer = "";
 
     @ConfigSerializable
     public static class TargetRequirementConfig extends RequirementsConfig {}
