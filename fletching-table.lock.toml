@@ -1,0 +1,370 @@
+# =#= Fletching Table dependency lock file =#=
+# This file is used to remember versions pulled with `fletchingTable.modrinth()`/`.curseforge()`.
+# It is recommended to commit it to the repository. To manage it, you can:
+# - Delete a mod's `[[slug]]` entry to pull a new version.
+# - Run `pruneDependencyLock` task to remove unused entries.
+# - Run `updateDependencyLock` task to fetch newest versions.
+# - Set `dev.kikugie.fletching-table.lock-file=custom-name.toml` property to change the filename.
+# - Set `dev.kikugie.fletching-table.dynamic-dependencies=true` property to disable this feature.
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.19.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.19.3" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.19.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/QzooIsZI/version/O1X66i9u
+  "maven.modrinth:QzooIsZI:O1X66i9u",
+  # https://modrinth.com/project/Vebnzrzj/version/Ws97yOyp
+  "maven.modrinth:Vebnzrzj:Ws97yOyp"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.20.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/QzooIsZI/version/Af90lL43
+  "maven.modrinth:QzooIsZI:Af90lL43",
+  # https://modrinth.com/project/Vebnzrzj/version/7PNj6nCm
+  "maven.modrinth:Vebnzrzj:7PNj6nCm"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.20.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/QzooIsZI/version/Ofo3W4fC
+  "maven.modrinth:QzooIsZI:Ofo3W4fC",
+  # https://modrinth.com/project/Vebnzrzj/version/jo7yK6ip
+  "maven.modrinth:Vebnzrzj:jo7yK6ip"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.20.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/QzooIsZI/version/SylduKSG
+  "maven.modrinth:QzooIsZI:SylduKSG",
+  # https://modrinth.com/project/Vebnzrzj/version/42RCP8I8
+  "maven.modrinth:Vebnzrzj:42RCP8I8"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.20.6" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.21.11" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/O5VsIpQY/version/kuv2yi7X
+  "maven.modrinth:O5VsIpQY:kuv2yi7X",
+  # https://modrinth.com/project/P7dR8mSH/version/aBAd8A8F
+  "maven.modrinth:P7dR8mSH:aBAd8A8F",
+  # https://modrinth.com/project/QzooIsZI/version/YNcdVCKf
+  "maven.modrinth:QzooIsZI:YNcdVCKf",
+  # https://modrinth.com/project/Vebnzrzj/version/CzCJJMuo
+  "maven.modrinth:Vebnzrzj:CzCJJMuo"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.21.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/QzooIsZI/version/314t2qDy
+  "maven.modrinth:QzooIsZI:314t2qDy",
+  # https://modrinth.com/project/Vebnzrzj/version/l47d4ZWk
+  "maven.modrinth:Vebnzrzj:l47d4ZWk"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.21.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.21.5" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.21.6" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "1.21.9" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "26.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "26.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/O5VsIpQY/version/IACaEVKO
+  "maven.modrinth:O5VsIpQY:IACaEVKO",
+  # https://modrinth.com/project/P7dR8mSH/version/DObWGuFb
+  "maven.modrinth:P7dR8mSH:DObWGuFb",
+  # https://modrinth.com/project/QzooIsZI/version/RkJnosD2
+  "maven.modrinth:QzooIsZI:RkJnosD2",
+  # https://modrinth.com/project/Vebnzrzj/version/DzQPkkXY
+  "maven.modrinth:Vebnzrzj:DzQPkkXY",
+  # https://modrinth.com/project/dGpAFG2X/version/EWJ2giQ9
+  "maven.modrinth:dGpAFG2X:EWJ2giQ9"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "26.3" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/O5VsIpQY/version/GJJzMDHS
+  "maven.modrinth:O5VsIpQY:GJJzMDHS",
+  # https://modrinth.com/project/P7dR8mSH/version/uim1dISX
+  "maven.modrinth:P7dR8mSH:uim1dISX",
+  # https://modrinth.com/project/QzooIsZI/version/RkJnosD2
+  "maven.modrinth:QzooIsZI:RkJnosD2",
+  # https://modrinth.com/project/Vebnzrzj/version/DzQPkkXY
+  "maven.modrinth:Vebnzrzj:DzQPkkXY",
+  # https://modrinth.com/project/dGpAFG2X/version/WcsNUA52
+  "maven.modrinth:dGpAFG2X:WcsNUA52"
+]
+
+[[carbon]]
+key = { platform = "modrinth", versions = [ "26.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [  ]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.19.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/6g95K303
+  "maven.modrinth:P7dR8mSH:6g95K303"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.19.3" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/jyKnHEDY
+  "maven.modrinth:P7dR8mSH:jyKnHEDY"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.19.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/nyAmoHlr
+  "maven.modrinth:P7dR8mSH:nyAmoHlr"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.20.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/yrEIcolH
+  "maven.modrinth:P7dR8mSH:yrEIcolH"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.20.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/8GVp7wDk
+  "maven.modrinth:P7dR8mSH:8GVp7wDk"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.20.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/BPX6fK06
+  "maven.modrinth:P7dR8mSH:BPX6fK06"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.20.6" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/ocg4hG3t
+  "maven.modrinth:P7dR8mSH:ocg4hG3t"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.21.11" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/aBAd8A8F
+  "maven.modrinth:P7dR8mSH:aBAd8A8F"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.21.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/xAFIszFy
+  "maven.modrinth:P7dR8mSH:xAFIszFy"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.21.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/p96k10UR
+  "maven.modrinth:P7dR8mSH:p96k10UR"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.21.5" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/kKEGlsne
+  "maven.modrinth:P7dR8mSH:kKEGlsne"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.21.6" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/F5TVHWcE
+  "maven.modrinth:P7dR8mSH:F5TVHWcE"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "1.21.9" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/vczmWJBj
+  "maven.modrinth:P7dR8mSH:vczmWJBj"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "26.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/eWibLX0f
+  "maven.modrinth:P7dR8mSH:eWibLX0f"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "26.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/DObWGuFb
+  "maven.modrinth:P7dR8mSH:DObWGuFb"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "26.3" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/uim1dISX
+  "maven.modrinth:P7dR8mSH:uim1dISX"
+]
+
+[[fabric-api]]
+key = { platform = "modrinth", versions = [ "26.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/P7dR8mSH/version/ePTbzLyF
+  "maven.modrinth:P7dR8mSH:ePTbzLyF"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.19.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/Ws97yOyp
+  "maven.modrinth:Vebnzrzj:Ws97yOyp"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.19.3" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/Ws97yOyp
+  "maven.modrinth:Vebnzrzj:Ws97yOyp"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.19.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/Ws97yOyp
+  "maven.modrinth:Vebnzrzj:Ws97yOyp"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.20.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/7PNj6nCm
+  "maven.modrinth:Vebnzrzj:7PNj6nCm"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.20.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/jo7yK6ip
+  "maven.modrinth:Vebnzrzj:jo7yK6ip"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.20.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/42RCP8I8
+  "maven.modrinth:Vebnzrzj:42RCP8I8"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.20.6" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/BrZOYzp6
+  "maven.modrinth:Vebnzrzj:BrZOYzp6"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.21.11" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/CzCJJMuo
+  "maven.modrinth:Vebnzrzj:CzCJJMuo"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.21.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/l47d4ZWk
+  "maven.modrinth:Vebnzrzj:l47d4ZWk"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.21.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/6h9SnsZu
+  "maven.modrinth:Vebnzrzj:6h9SnsZu"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.21.5" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/sq8a8S4D
+  "maven.modrinth:Vebnzrzj:sq8a8S4D"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.21.6" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/uStOaYyZ
+  "maven.modrinth:Vebnzrzj:uStOaYyZ"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "1.21.9" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/rGOrpVtr
+  "maven.modrinth:Vebnzrzj:rGOrpVtr"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "26.1" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/DzQPkkXY
+  "maven.modrinth:Vebnzrzj:DzQPkkXY"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "26.2" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/DzQPkkXY
+  "maven.modrinth:Vebnzrzj:DzQPkkXY"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "26.3" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/DzQPkkXY
+  "maven.modrinth:Vebnzrzj:DzQPkkXY"
+]
+
+[[luckperms]]
+key = { platform = "modrinth", versions = [ "26.4" ], loaders = [ "FABRIC" ], depth = 1, types = [ "REQUIRED" ] }
+result = [
+  # https://modrinth.com/project/Vebnzrzj/version/PAvmRw2e
+  "maven.modrinth:Vebnzrzj:PAvmRw2e"
+]
